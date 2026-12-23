@@ -1,5 +1,8 @@
 # Junto
 
+Junto is a social network where like-minded people create and join groups,
+called **pods**. A pod can be about any subject.
+
 pnpm monorepo. Only the web app exists so far; an Astro landing page and a
 React Native app are planned, and will also live under `apps/`.
 
