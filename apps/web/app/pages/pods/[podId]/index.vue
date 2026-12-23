@@ -20,16 +20,18 @@ watch(pod, (value) => {
   <div v-if="pod?.joined" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
     <div class="grid min-w-0 gap-6">
       <PodWriteBar :pod-id="podId" :pod-title="pod.title" />
-      <PodPosts :pod-id="podId" />
+      <PodPosts :pod-id="podId" :pod-title="pod.title" />
     </div>
-    <PodCard
-      class="order-first lg:order-none"
-      :title="pod.title"
-      :image="pod.image"
-      :description="pod.description"
-      :participants="pod.participants"
-      :max-participants="pod.maxParticipants"
-    />
+    <div class="order-first grid min-w-0 gap-3 lg:order-none">
+      <PodCard
+        :title="pod.title"
+        :image="pod.image"
+        :description="pod.description"
+        :participants="pod.participants"
+        :max-participants="pod.maxParticipants"
+      />
+      <PodConfiguration :pod-id="podId" :pod-title="pod.title" :is-owner="pod.isOwner" />
+    </div>
   </div>
   <FormAlert v-else-if="error" type="error" message="Could not load this pod. Please reload the page." />
   <FormAlert v-else-if="pod === null" type="error" message="This pod does not exist." />

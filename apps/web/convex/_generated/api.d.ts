@@ -13,6 +13,7 @@ import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as markdown from "../markdown.js";
 import type * as podRules from "../podRules.js";
+import type * as podSettings from "../podSettings.js";
 import type * as pods from "../pods.js";
 import type * as posts from "../posts.js";
 
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   markdown: typeof markdown;
   podRules: typeof podRules;
+  podSettings: typeof podSettings;
   pods: typeof pods;
   posts: typeof posts;
 }>;

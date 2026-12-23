@@ -1,14 +1,20 @@
 <script setup lang="ts">
+import type { Id } from '~~/convex/_generated/dataModel'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { markdownExcerpt } from '~~/convex/markdown'
 
 const props = defineProps<{
+  postId: Id<'posts'>
+  podTitle: string
   title: string
   // Markdown
   text: string
   // Null when the account no longer exists
   author: { name: string, image: string | null } | null
   createdAt: number
+  // What the user can do with it
+  canEdit: boolean
+  canDelete: boolean
 }>()
 
 // Longer than the two lines that show, on any screen
@@ -18,8 +24,12 @@ const preview = computed(() => markdownExcerpt(props.text, PREVIEW_LENGTH))
 
 <template>
   <Dialog>
-    <article class="relative grid gap-3 rounded-xl bg-card p-4 text-card-foreground shadow-xs ring-1 ring-foreground/10">
-      <PodPostAuthor :author="author" :created-at="createdAt" />
+    <article class="relative isolate grid gap-3 rounded-xl bg-card p-4 text-card-foreground shadow-xs ring-1 ring-foreground/10">
+      <div class="flex min-w-0 items-start justify-between gap-2">
+        <PodPostAuthor :author="author" :created-at="createdAt" />
+        <!-- Above the title's ::after, which would take the clicks -->
+        <PodPostActions v-if="canEdit || canDelete" class="relative z-1" :can-edit="canEdit" :can-delete="canDelete" :post-id="postId" :pod-title="podTitle" :title="title" :text="text" />
+      </div>
       <div class="min-w-0">
         <h2 class="font-heading text-lg font-semibold wrap-break-word">
           <!-- Its ::after covers the post, so all of it can be clicked -->
@@ -38,7 +48,7 @@ const preview = computed(() => markdownExcerpt(props.text, PREVIEW_LENGTH))
       <DialogTitle class="min-w-0 font-heading text-2xl leading-tight font-semibold wrap-break-word">
         {{ title }}
       </DialogTitle>
-      <MarkdownView :markdown="text" class="min-w-0 overflow-y-auto" />
+      <MarkdownView :key="text" :markdown="text" class="min-w-0 overflow-y-auto" />
     </DialogContent>
   </Dialog>
 </template>

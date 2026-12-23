@@ -21,7 +21,7 @@ const MAX_IMAGE_SIZE = 5 * 1024 * 1024
 
 // Leaves time to undo, or to paste an image that was cut
 const UNUSED_IMAGE_LIFETIME = 24 * 60 * 60 * 1000
-const CLEANUP_BATCH_SIZE = 100
+export const CLEANUP_BATCH_SIZE = 100
 
 export async function requireUserId(ctx: QueryCtx | MutationCtx) {
   const identity = await ctx.auth.getUserIdentity()
@@ -44,13 +44,20 @@ export async function findActivePod(ctx: QueryCtx | MutationCtx, podId: string) 
   return pod && pod.status === 'active' ? pod : null
 }
 
-export async function isParticipant(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>, userId: string) {
-  if (pod.ownerId === userId) return true
-  const member = await ctx.db
+function findMember(ctx: QueryCtx | MutationCtx, podId: Id<'pods'>, userId: string) {
+  return ctx.db
     .query('podMembers')
-    .withIndex('by_pod_and_user', q => q.eq('podId', pod._id).eq('userId', userId))
+    .withIndex('by_pod_and_user', q => q.eq('podId', podId).eq('userId', userId))
     .first()
-  return member !== null
+}
+
+export async function isParticipant(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>, userId: string) {
+  return pod.ownerId === userId || await findMember(ctx, pod._id, userId) !== null
+}
+
+/** Whether the user can delete other people's posts in the pod: its owner and moderators can. */
+export async function canModerate(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>, userId: string) {
+  return pod.ownerId === userId || (await findMember(ctx, pod._id, userId))?.isModerator === true
 }
 
 /** A user's pods with this status, newest first. */
@@ -79,11 +86,11 @@ function toListItem(pod: Doc<'pods'>) {
   }
 }
 
-function podImages(ctx: MutationCtx, podId: Id<'pods'>) {
+export function podImages(ctx: MutationCtx, podId: Id<'pods'>) {
   return ctx.db.query('podImages').withIndex('by_pod', q => q.eq('podId', podId))
 }
 
-async function deleteImage(ctx: MutationCtx, image: Doc<'podImages'>) {
+export async function deleteImage(ctx: MutationCtx, image: Doc<'podImages'>) {
   // Deleting a file that is already gone, for example from the dashboard, throws
   if (await ctx.db.system.get('_storage', image.storageId)) await ctx.storage.delete(image.storageId)
   await ctx.db.delete('podImages', image._id)
@@ -172,7 +179,8 @@ export const getPod = query({
       image: pod.image ?? null,
       description: pod.description,
       ...participation(pod),
-      joined: await isParticipant(ctx, pod, userId)
+      joined: await isParticipant(ctx, pod, userId),
+      isOwner: pod.ownerId === userId
     }
   }
 })

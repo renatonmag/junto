@@ -24,10 +24,20 @@ export default defineSchema({
   podMembers: defineTable({
     podId: v.id('pods'),
     // Better Auth user ID (identity.subject)
-    userId: v.string()
+    userId: v.string(),
+    // Chosen by the owner. Unset means false
+    isModerator: v.optional(v.boolean())
   })
     .index('by_pod_and_user', ['podId', 'userId'])
     .index('by_user', ['userId']),
+
+  // Participants who disabled all of a pod's notifications. Includes owners
+  mutedPods: defineTable({
+    podId: v.id('pods'),
+    // Better Auth user ID (identity.subject)
+    userId: v.string()
+  })
+    .index('by_pod_and_user', ['podId', 'userId']),
 
   // What participants write in an active pod
   posts: defineTable({
