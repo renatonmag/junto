@@ -1,0 +1,223 @@
+import type { Doc, Id } from './_generated/dataModel'
+import type { MutationCtx, QueryCtx } from './_generated/server'
+import { paginationOptsValidator } from 'convex/server'
+import { ConvexError, v } from 'convex/values'
+import { internal } from './_generated/api'
+import { internalMutation, mutation, query } from './_generated/server'
+import {
+  DEFAULT_MAX_PARTICIPANTS,
+  DEFAULT_POD_TITLE,
+  hasPodDescription,
+  isCustomPodTitle,
+  isValidMaxParticipants,
+  POD_IMAGE_TYPES
+} from './podRules'
+
+const MAX_TITLE_LENGTH = 100
+const MAX_DESCRIPTION_LENGTH = 20_000
+
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024
+
+// Leaves time to undo, or to paste an image that was cut
+const UNUSED_IMAGE_LIFETIME = 24 * 60 * 60 * 1000
+const CLEANUP_BATCH_SIZE = 100
+
+async function requireUserId(ctx: QueryCtx | MutationCtx) {
+  const identity = await ctx.auth.getUserIdentity()
+  if (!identity) throw new ConvexError({ code: 'UNAUTHENTICATED' })
+  return identity.subject
+}
+
+/** The user's own draft, or null. `podId` comes from the URL, so it can be any string. */
+async function findDraft(ctx: QueryCtx | MutationCtx, podId: string) {
+  const userId = await requireUserId(ctx)
+  const id = ctx.db.normalizeId('pods', podId)
+  const pod = id && await ctx.db.get('pods', id)
+  return pod && pod.ownerId === userId && pod.status === 'draft' ? pod : null
+}
+
+/** A user's pods with this status, newest first. */
+function ownPods(ctx: QueryCtx | MutationCtx, ownerId: string, status: Doc<'pods'>['status']) {
+  return ctx.db
+    .query('pods')
+    .withIndex('by_owner_and_status', q => q.eq('ownerId', ownerId).eq('status', status))
+    .order('desc')
+}
+
+/** What a list of active pods shows. Leaves out the owner's ID. */
+function toListItem({ _id, title, image, maxParticipants = DEFAULT_MAX_PARTICIPANTS }: Doc<'pods'>) {
+  // Only the owner, until people can join pods
+  const participants = 1
+  return { _id, title, image: image ?? null, participants, maxParticipants }
+}
+
+function podImages(ctx: MutationCtx, podId: Id<'pods'>) {
+  return ctx.db.query('podImages').withIndex('by_pod', q => q.eq('podId', podId))
+}
+
+async function deleteImage(ctx: MutationCtx, image: Doc<'podImages'>) {
+  // Deleting a file that is already gone, for example from the dashboard, throws
+  if (await ctx.db.system.get('_storage', image.storageId)) await ctx.storage.delete(image.storageId)
+  await ctx.db.delete('podImages', image._id)
+}
+
+export const createDraft = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const ownerId = await requireUserId(ctx)
+    const latest = await ownPods(ctx, ownerId, 'draft').first()
+    // Opening the create page repeatedly shouldn't pile up blank drafts
+    const isBlank = latest && !isCustomPodTitle(latest.title) && !latest.image && !latest.description
+      && (latest.maxParticipants ?? DEFAULT_MAX_PARTICIPANTS) === DEFAULT_MAX_PARTICIPANTS
+    if (isBlank) return latest._id
+
+    return await ctx.db.insert('pods', { ownerId, status: 'draft', title: DEFAULT_POD_TITLE, description: '' })
+  }
+})
+
+export const getDraft = query({
+  args: { podId: v.string() },
+  handler: async (ctx, { podId }) => {
+    const draft = await findDraft(ctx, podId)
+    return draft && {
+      title: draft.title,
+      image: draft.image ?? null,
+      description: draft.description,
+      maxParticipants: draft.maxParticipants ?? DEFAULT_MAX_PARTICIPANTS
+    }
+  }
+})
+
+export const listDrafts = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const drafts = await ownPods(ctx, await requireUserId(ctx), 'draft').paginate(paginationOpts)
+    return { ...drafts, page: drafts.page.map(({ _id, title }) => ({ _id, title })) }
+  }
+})
+
+/** The user's own active pods. */
+export const listMyPods = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const pods = await ownPods(ctx, await requireUserId(ctx), 'active').paginate(paginationOpts)
+    return { ...pods, page: pods.page.map(toListItem) }
+  }
+})
+
+/** Everyone's active pods, newest first. */
+export const listActivePods = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    await requireUserId(ctx)
+    const pods = await ctx.db
+      .query('pods')
+      .withIndex('by_status', q => q.eq('status', 'active'))
+      .order('desc')
+      .paginate(paginationOpts)
+    return { ...pods, page: pods.page.map(toListItem) }
+  }
+})
+
+export const updateDraft = mutation({
+  args: {
+    podId: v.string(),
+    title: v.string(),
+    image: v.union(v.string(), v.null()),
+    description: v.string(),
+    maxParticipants: v.number()
+  },
+  handler: async (ctx, { podId, title, image: podImage, description, maxParticipants }) => {
+    const draft = await findDraft(ctx, podId)
+    if (!draft) throw new ConvexError({ code: 'NOT_FOUND' })
+    if (title.length > MAX_TITLE_LENGTH || description.length > MAX_DESCRIPTION_LENGTH) {
+      throw new ConvexError({ code: 'TOO_LONG' })
+    }
+    if (!isValidMaxParticipants(maxParticipants)) throw new ConvexError({ code: 'INVALID_MAX_PARTICIPANTS' })
+    await ctx.db.patch('pods', draft._id, { title, image: podImage ?? undefined, description, maxParticipants })
+
+    const podImageChanged = podImage !== (draft.image ?? null)
+    if (!podImageChanged && description === draft.description) return
+    const images = await podImages(ctx, draft._id).collect()
+    // Only files uploaded to this pod, not any URL
+    if (podImageChanged && podImage !== null && !images.some(image => image.url === podImage)) {
+      throw new ConvexError({ code: 'INVALID_IMAGE' })
+    }
+    for (const image of images) {
+      const used = image.url === podImage || description.includes(image.url)
+      const wasUsed = image.unusedSince === undefined
+      if (used !== wasUsed) {
+        await ctx.db.patch('podImages', image._id, { unusedSince: used ? undefined : Date.now() })
+      }
+    }
+  }
+})
+
+/** Turns a draft into an active pod. */
+export const submitDraft = mutation({
+  args: { podId: v.string() },
+  handler: async (ctx, { podId }) => {
+    const draft = await findDraft(ctx, podId)
+    if (!draft) throw new ConvexError({ code: 'NOT_FOUND' })
+    if (!isCustomPodTitle(draft.title)) throw new ConvexError({ code: 'TITLE_REQUIRED' })
+    if (!hasPodDescription(draft.description)) throw new ConvexError({ code: 'DESCRIPTION_REQUIRED' })
+    await ctx.db.patch('pods', draft._id, { status: 'active', title: draft.title.trim() })
+  }
+})
+
+export const deleteDraft = mutation({
+  args: { podId: v.string() },
+  handler: async (ctx, { podId }) => {
+    const draft = await findDraft(ctx, podId)
+    // It may already be deleted, for example in another tab
+    if (!draft) return
+    for await (const image of podImages(ctx, draft._id)) await deleteImage(ctx, image)
+    await ctx.db.delete('pods', draft._id)
+  }
+})
+
+export const generateImageUploadUrl = mutation({
+  args: {},
+  handler: async (ctx) => {
+    await requireUserId(ctx)
+    return await ctx.storage.generateUploadUrl()
+  }
+})
+
+/** Adds an uploaded file to a draft and returns its public URL, or null after deleting a file that isn't allowed. */
+export const saveImage = mutation({
+  args: { podId: v.string(), storageId: v.id('_storage') },
+  handler: async (ctx, { podId, storageId }) => {
+    const draft = await findDraft(ctx, podId)
+    const file = await ctx.db.system.get('_storage', storageId)
+    const existing = await ctx.db
+      .query('podImages')
+      .withIndex('by_storage_id', q => q.eq('storageId', storageId))
+      .first()
+    // A file belongs to one pod, so nobody can claim or delete another pod's image
+    if (!file || existing) return null
+
+    const url = await ctx.storage.getUrl(storageId)
+    if (!draft || !url || file.size > MAX_IMAGE_SIZE || !POD_IMAGE_TYPES.includes(file.contentType ?? '')) {
+      await ctx.storage.delete(storageId)
+      return null
+    }
+    // Unused until a save of the draft contains it
+    await ctx.db.insert('podImages', { podId: draft._id, storageId, url, unusedSince: Date.now() })
+    return url
+  }
+})
+
+/** Deletes images that their pod stopped using a while ago, or never used. Runs daily (crons.ts). */
+export const deleteUnusedImages = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const images = await ctx.db
+      .query('podImages')
+      // Images in use have no unusedSince, which sorts before every number
+      .withIndex('by_unused_since', q => q.gt('unusedSince', 0).lt('unusedSince', Date.now() - UNUSED_IMAGE_LIFETIME))
+      .take(CLEANUP_BATCH_SIZE)
+    for (const image of images) await deleteImage(ctx, image)
+    if (images.length === CLEANUP_BATCH_SIZE) await ctx.scheduler.runAfter(0, internal.pods.deleteUnusedImages, {})
+  }
+})
