@@ -7,7 +7,15 @@ export default defineNuxtConfig({
   modules: ['nuxt-convex', '@nuxtjs/better-auth'],
   auth: {
     // Better Auth runs in Convex (convex/auth.ts); Nuxt only runs its client
-    clientOnly: true
+    clientOnly: true,
+    redirects: { login: '/login', guest: '/', authenticated: '/', logout: '/login' }
+  },
+  // Pages with an auth guard: only the browser knows the session, and a redirect
+  // while hydrating server-rendered HTML would break the page
+  routeRules: {
+    '/login': { ssr: false },
+    '/signup': { ssr: false },
+    '/change-password': { ssr: false }
   },
   css: ['~/assets/css/tailwind.css'],
   // shadcn-vue puts an index.ts next to each component; only scan .vue files

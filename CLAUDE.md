@@ -13,7 +13,7 @@ React Native app are planned, and will also live under `apps/`.
   - shadcn-vue on Reka UI: Vega style, "mist" base colour, Lucide icons (`components.json`)
   - Fonts: Inter for text, Raleway for headings (`font-heading`)
   - Convex through `nuxt-convex`, for the database and backend functions (`convex/`)
-  - Better Auth (email and password), running inside Convex as the `@convex-dev/better-auth` component
+  - Better Auth (email and password, Google), running inside Convex as the `@convex-dev/better-auth` component
 
 ## Convex and auth
 
@@ -22,7 +22,7 @@ React Native app are planned, and will also live under `apps/`.
 - `apps/web/server/auth.config.ts` is unused, but `@nuxtjs/better-auth` recreates it if deleted. Don't configure auth there.
 - In pages, use `useSignIn`, `useSignUp`, `useSignOut` and `useConvexQuery`, and import `api` from `#convex/api`.
 - In Convex functions, take the user from `ctx.auth.getUserIdentity()`, never from an argument. Public functions can be called by anyone, so check auth in each one.
-- `BETTER_AUTH_SECRET` and `SITE_URL` are set on the Convex deployment (`convex env set`), not in Nuxt's `.env`.
+- `BETTER_AUTH_SECRET`, `SITE_URL`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set on the Convex deployment (`convex env set`), not in Nuxt's `.env`.
 - `convex/_generated` is committed. `dev:convex` regenerates it; don't edit it by hand.
 
 ## Commands

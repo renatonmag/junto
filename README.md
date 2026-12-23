@@ -23,6 +23,21 @@ pnpm --filter @junto/web exec convex env set BETTER_AUTH_SECRET "$(openssl rand 
 pnpm --filter @junto/web exec convex env set SITE_URL http://localhost:3000
 ```
 
+### Google sign-in
+
+Create an OAuth client of type "Web application" in the
+[Google Cloud console](https://console.cloud.google.com/apis/credentials) with
+the redirect URI `http://localhost:3000/api/auth/callback/google`, then set its
+credentials on the Convex deployment:
+
+```bash
+pnpm --filter @junto/web exec convex env set GOOGLE_CLIENT_ID
+pnpm --filter @junto/web exec convex env set GOOGLE_CLIENT_SECRET
+```
+
+Each command asks for the value, which keeps it out of your shell history.
+Without them, email and password still work and the Google button shows an error.
+
 Nuxt needs Node 24.15 or newer on the 24.x line. pnpm downloads a matching
 version into the project (`devEngines.runtime` in `package.json`), so scripts
 run through pnpm work whatever Node is installed globally.

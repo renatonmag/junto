@@ -10,6 +10,10 @@ import authConfig from './auth.config'
 // Set on the Convex deployment, not in Nuxt's .env.
 const siteUrl = process.env.SITE_URL!
 
+// Also set on the Convex deployment. Google sign-in stays off until both exist.
+const googleClientId = process.env.GOOGLE_CLIENT_ID
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
+
 export const authComponent = createClient<DataModel>(components.betterAuth)
 
 export function createAuth(ctx: GenericCtx<DataModel>) {
@@ -18,6 +22,9 @@ export function createAuth(ctx: GenericCtx<DataModel>) {
     trustedOrigins: [siteUrl],
     database: authComponent.adapter(ctx),
     emailAndPassword: { enabled: true, requireEmailVerification: false },
+    socialProviders: googleClientId && googleClientSecret
+      ? { google: { clientId: googleClientId, clientSecret: googleClientSecret } }
+      : {},
     plugins: [convex({ authConfig })]
   })
 }
