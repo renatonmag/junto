@@ -14,6 +14,7 @@ import type * as http from "../http.js";
 import type * as markdown from "../markdown.js";
 import type * as podRules from "../podRules.js";
 import type * as pods from "../pods.js";
+import type * as posts from "../posts.js";
 
 import type {
   ApiFromModules,
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   markdown: typeof markdown;
   podRules: typeof podRules;
   pods: typeof pods;
+  posts: typeof posts;
 }>;
 
 /**

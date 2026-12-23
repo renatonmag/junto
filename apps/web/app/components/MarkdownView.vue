@@ -41,6 +41,6 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <FormAlert v-if="failed" type="error" message="Could not show the description." />
+  <FormAlert v-if="failed" type="error" message="Could not show this text." />
   <div v-else ref="root" class="wrap-break-word" :class="markdownClass" />
 </template>

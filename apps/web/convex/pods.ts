@@ -8,7 +8,7 @@ import { markdownExcerpt } from './markdown'
 import {
   DEFAULT_MAX_PARTICIPANTS,
   DEFAULT_POD_TITLE,
-  hasPodDescription,
+  hasMarkdownContent,
   isCustomPodTitle,
   isValidMaxParticipants,
   POD_IMAGE_TYPES
@@ -23,7 +23,7 @@ const MAX_IMAGE_SIZE = 5 * 1024 * 1024
 const UNUSED_IMAGE_LIFETIME = 24 * 60 * 60 * 1000
 const CLEANUP_BATCH_SIZE = 100
 
-async function requireUserId(ctx: QueryCtx | MutationCtx) {
+export async function requireUserId(ctx: QueryCtx | MutationCtx) {
   const identity = await ctx.auth.getUserIdentity()
   if (!identity) throw new ConvexError({ code: 'UNAUTHENTICATED' })
   return identity.subject
@@ -38,13 +38,13 @@ async function findDraft(ctx: QueryCtx | MutationCtx, podId: string) {
 }
 
 /** An active pod, or null. `podId` comes from the URL, so it can be any string. */
-async function findActivePod(ctx: QueryCtx | MutationCtx, podId: string) {
+export async function findActivePod(ctx: QueryCtx | MutationCtx, podId: string) {
   const id = ctx.db.normalizeId('pods', podId)
   const pod = id && await ctx.db.get('pods', id)
   return pod && pod.status === 'active' ? pod : null
 }
 
-async function isParticipant(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>, userId: string) {
+export async function isParticipant(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>, userId: string) {
   if (pod.ownerId === userId) return true
   const member = await ctx.db
     .query('podMembers')
@@ -234,7 +234,7 @@ export const submitDraft = mutation({
     const draft = await findDraft(ctx, podId)
     if (!draft) throw new ConvexError({ code: 'NOT_FOUND' })
     if (!isCustomPodTitle(draft.title)) throw new ConvexError({ code: 'TITLE_REQUIRED' })
-    if (!hasPodDescription(draft.description)) throw new ConvexError({ code: 'DESCRIPTION_REQUIRED' })
+    if (!hasMarkdownContent(draft.description)) throw new ConvexError({ code: 'DESCRIPTION_REQUIRED' })
     await ctx.db.patch('pods', draft._id, { status: 'active', title: draft.title.trim() })
   }
 })

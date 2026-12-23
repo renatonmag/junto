@@ -10,6 +10,6 @@ useHead({ title: 'Discover pods · Junto' })
     <h1 class="mb-6 font-heading text-2xl font-semibold">
       Discover pods
     </h1>
-    <PodList :query="api.pods.listActivePods" empty-message="There are no active pods yet." />
+    <PodList :query="api.pods.listActivePods" empty-message="There are no active pods yet." to-about />
   </div>
 </template>

@@ -19,8 +19,11 @@ export function isCustomPodTitle(title: string) {
   return trimmed !== '' && trimmed.toLowerCase() !== DEFAULT_POD_TITLE.toLowerCase()
 }
 
+export const MAX_POST_TITLE_LENGTH = 100
+export const MAX_POST_TEXT_LENGTH = 20_000
+
 /** Whether the Markdown has any content, and not just blank lines (saved as <br />) or empty list items. */
-export function hasPodDescription(markdown: string) {
+export function hasMarkdownContent(markdown: string) {
   return markdown
     .replaceAll('<br />', '')
     .split('\n')

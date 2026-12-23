@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import {
   DEFAULT_POD_TITLE,
-  hasPodDescription,
+  hasMarkdownContent,
   isCustomPodTitle,
   isValidMaxParticipants,
   MAX_MAX_PARTICIPANTS,
@@ -58,7 +58,7 @@ const submitting = ref(false)
 
 async function submit() {
   titleMissing.value = !isCustomPodTitle(form.value.title)
-  descriptionMissing.value = !hasPodDescription(form.value.description)
+  descriptionMissing.value = !hasMarkdownContent(form.value.description)
   maxParticipantsInvalid.value = !maxParticipantsValid.value
   if (titleMissing.value) return titleInput.value?.focus()
   if (descriptionMissing.value) return descriptionEditor.value?.focus()

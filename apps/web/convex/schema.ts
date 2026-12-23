@@ -29,6 +29,17 @@ export default defineSchema({
     .index('by_pod_and_user', ['podId', 'userId'])
     .index('by_user', ['userId']),
 
+  // What participants write in an active pod
+  posts: defineTable({
+    podId: v.id('pods'),
+    // Better Auth user ID (identity.subject)
+    authorId: v.string(),
+    title: v.string(),
+    // Markdown
+    text: v.string()
+  })
+    .index('by_pod', ['podId']),
+
   // Images uploaded for a pod: its own image, and those in its description
   podImages: defineTable({
     podId: v.id('pods'),

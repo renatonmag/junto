@@ -22,8 +22,14 @@ import { markdownClass, markdownEditorPlugins } from '@/lib/markdown-editor'
 import { POD_IMAGE_TYPES } from '~~/convex/podRules'
 import '@milkdown/prose/view/style/prosemirror.css'
 
-// Uploaded images belong to the pod
-const props = defineProps<{ label: string, placeholder: string, podId: string }>()
+const props = defineProps<{
+  label: string
+  placeholder: string
+  // The draft pod that uploaded images belong to. Without it, images can't be added
+  podId?: string
+  // Starts small and scrolls when the text gets long, to fit in a dialog
+  compact?: boolean
+}>()
 
 // Read once, when the editor is created. Later changes from outside are ignored
 const markdown = defineModel<string>({ required: true })
@@ -32,7 +38,7 @@ const root = useTemplateRef('root')
 const fileInput = useTemplateRef('fileInput')
 const editor = shallowRef<Editor>()
 const active = ref({ bold: false, italic: false, strike: false, list: null as string | null, link: '' })
-const { upload, uploading, error: uploadError } = useImageUpload(props.podId)
+const { upload, uploading, error: uploadError } = useImageUpload(props.podId ?? '')
 
 let destroyed = false
 
@@ -47,7 +53,7 @@ onMounted(async () => {
           'aria-multiline': 'true',
           'aria-label': props.label,
           'aria-placeholder': props.placeholder,
-          'class': 'min-h-120 px-3 py-2 outline-none'
+          'class': `${props.compact ? 'min-h-40' : 'min-h-120'} px-3 py-2 outline-none`
         }
       })
       // Report every change at once; useAutosave does the debouncing
@@ -68,6 +74,7 @@ onMounted(async () => {
       ctx.update(uploadConfig.key, config => ({
         ...config,
         uploader: async (files, _schema, ctx) => {
+          if (!props.podId) return []
           const images = await Promise.all(Array.from(files, async (file) => {
             const src = await upload(file)
             return src ? [imageSchema.type(ctx).create({ src, alt: file.name })] : []
@@ -165,13 +172,14 @@ function removeLink() {
         <Button type="button" variant="ghost" size="icon-sm" class="aria-pressed:bg-foreground/10" aria-label="Link" title="Link" :aria-pressed="!!active.link" :aria-expanded="linkOpen" :disabled="!editor" @click="toggleLinkForm">
           <LinkIcon />
         </Button>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Image" title="Image" :disabled="!editor || uploading" @click="fileInput?.click()">
+        <Button v-if="podId" type="button" variant="ghost" size="icon-sm" aria-label="Image" title="Image" :disabled="!editor || uploading" @click="fileInput?.click()">
           <Spinner v-if="uploading" />
           <ImageIcon v-else />
         </Button>
-        <input ref="fileInput" type="file" :accept="POD_IMAGE_TYPES.join()" class="hidden" @change="insertImage">
+        <input v-if="podId" ref="fileInput" type="file" :accept="POD_IMAGE_TYPES.join()" class="hidden" @change="insertImage">
       </div>
-      <form v-if="linkOpen" novalidate class="flex gap-2 border-b border-input p-2" @submit.prevent="applyLink" @keydown.esc="closeLinkForm">
+      <!-- .stop: Escape closes only this form, not a dialog the editor is in -->
+      <form v-if="linkOpen" novalidate class="flex gap-2 border-b border-input p-2" @submit.prevent="applyLink" @keydown.esc.stop="closeLinkForm">
         <Input v-model="linkUrl" type="url" aria-label="Link address" placeholder="https://example.com" :aria-invalid="linkInvalid" @vue:mounted="({ el }) => el?.focus()" />
         <Button type="submit">
           Apply
@@ -180,7 +188,7 @@ function removeLink() {
           Remove
         </Button>
       </form>
-      <div class="relative">
+      <div class="relative" :class="compact && 'max-h-[45svh] overflow-y-auto'">
         <!-- Same padding as the text, so it sits where the first line starts -->
         <p v-if="!markdown.trim()" aria-hidden="true" class="pointer-events-none absolute px-3 py-2 text-muted-foreground">
           {{ placeholder }}

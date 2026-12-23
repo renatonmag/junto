@@ -6,7 +6,7 @@ const MAX_INPUT_LENGTH = 2000
 const PRIVATE_USE = 0xE000
 
 /** The start of the Markdown as plain text on one line, without images. */
-export function markdownExcerpt(markdown: string) {
+export function markdownExcerpt(markdown: string, maxLength = EXCERPT_LENGTH) {
   const text = markdown
     .slice(0, MAX_INPUT_LENGTH)
     .replace(/\\([!-/:-@[-`{-~])/g, (_, char: string) => String.fromCharCode(PRIVATE_USE + char.charCodeAt(0)))
@@ -25,7 +25,7 @@ export function markdownExcerpt(markdown: string) {
     .replace(/&#x([\da-f]{1,4});/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)))
     .replace(/[\uE000-\uE07F]/g, char => String.fromCharCode(char.charCodeAt(0) - PRIVATE_USE))
     .replace(/\s+/g, ' ')
-    .trim())
+    .trim(), maxLength)
 }
 
 /** Run twice to also remove emphasis inside emphasis. */
@@ -35,8 +35,8 @@ function removeEmphasis(text: string) {
     .replace(/(?<!\w)(_{1,3})(?=\S)(.*?\S)\1(?!\w)/g, '$2')
 }
 
-function truncate(text: string) {
+function truncate(text: string, maxLength: number) {
   // By code point, so an emoji is never cut in half
   const characters = Array.from(text)
-  return characters.length > EXCERPT_LENGTH ? `${characters.slice(0, EXCERPT_LENGTH).join('').trimEnd()}…` : text
+  return characters.length > maxLength ? `${characters.slice(0, maxLength).join('').trimEnd()}…` : text
 }

@@ -2,7 +2,8 @@
 import { ImageIcon } from '@lucide/vue'
 
 defineProps<{
-  podId: string
+  // The page the pod opens
+  to: string
   title: string
   image: string | null
   // Start of the description, as plain text
@@ -24,7 +25,7 @@ defineProps<{
       <div class="flex items-start justify-between gap-4">
         <p class="min-w-0 font-semibold wrap-break-word">
           <!-- Its ::after covers the row, so all of it can be clicked -->
-          <NuxtLink :to="`/pods/${podId}`" class="outline-none after:absolute after:-inset-2 after:rounded-lg hover:after:bg-foreground/5 focus-visible:after:ring-3 focus-visible:after:ring-ring/50">
+          <NuxtLink :to="to" class="outline-none after:absolute after:-inset-2 after:rounded-lg hover:after:bg-foreground/5 focus-visible:after:ring-3 focus-visible:after:ring-ring/50">
             {{ title }}
           </NuxtLink>
         </p>

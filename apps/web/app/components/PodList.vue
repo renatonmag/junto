@@ -6,6 +6,8 @@ import { Spinner } from '@/components/ui/spinner'
 const props = defineProps<{
   query: typeof api.pods.listMyPods | typeof api.pods.listJoinedPods | typeof api.pods.listActivePods
   emptyMessage: string
+  // Opens each pod's about page instead of the pod itself
+  toAbout?: boolean
 }>()
 
 const { data: pods, status, error, isDone, isLoadingMore, loadMore } = useConvexPaginatedQuery(props.query, {}, { numItems: 50, auth: 'required' })
@@ -22,7 +24,7 @@ const { data: pods, status, error, isDone, isLoadingMore, loadMore } = useConvex
       <PodListItem
         v-for="pod in pods"
         :key="pod._id"
-        :pod-id="pod._id"
+        :to="toAbout ? `/pods/${pod._id}/about` : `/pods/${pod._id}`"
         :title="pod.title"
         :image="pod.image"
         :excerpt="pod.excerpt"
