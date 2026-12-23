@@ -7,8 +7,11 @@ pnpm monorepo.
 
 ## Development
 
+Copy `apps/web/.env.example` to `apps/web/.env` and fill it in, then:
+
 ```bash
 pnpm install
+pnpm --filter @junto/web auth:migrate   # create the auth tables
 pnpm dev:web     # http://localhost:3000
 pnpm build
 pnpm typecheck
