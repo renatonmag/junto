@@ -7,7 +7,7 @@ export const POD_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/w
 // Including the owner
 export const DEFAULT_MAX_PARTICIPANTS = 5
 export const MIN_MAX_PARTICIPANTS = 2
-export const MAX_MAX_PARTICIPANTS = 100
+export const MAX_MAX_PARTICIPANTS = 10
 
 export function isValidMaxParticipants(value: number) {
   return Number.isInteger(value) && value >= MIN_MAX_PARTICIPANTS && value <= MAX_MAX_PARTICIPANTS
