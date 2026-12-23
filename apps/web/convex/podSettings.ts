@@ -4,7 +4,8 @@ import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
 import { authComponent } from './auth'
-import { CLEANUP_BATCH_SIZE, deleteImage, findActivePod, podImages, requireUserId } from './pods'
+import { presence } from './podPresence'
+import { CLEANUP_BATCH_SIZE, deleteImage, findActivePod, podDetailsValidator, podImages, requireCompleteDetails, requireUserId, saveDetails } from './pods'
 import { requireParticipant } from './posts'
 
 /** An active pod that the user owns, or null when it no longer exists. Throws when it's someone else's. */
@@ -72,6 +73,18 @@ export const setModerator = mutation({
   }
 })
 
+/** Changes what the pod's about page shows, and its maximum size. Only its owner can. */
+export const updatePod = mutation({
+  args: { podId: v.string(), ...podDetailsValidator.fields },
+  handler: async (ctx, { podId, ...details }) => {
+    const pod = await findOwnPod(ctx, podId)
+    if (!pod) throw new ConvexError({ code: 'NOT_FOUND' })
+    requireCompleteDetails(details)
+    if (details.maxParticipants < (pod.participantCount ?? 1)) throw new ConvexError({ code: 'TOO_MANY_PARTICIPANTS' })
+    await saveDetails(ctx, pod, { ...details, title: details.title.trim() })
+  }
+})
+
 /** Permanently deletes a pod and everything in it. Only its owner can. */
 export const deletePod = mutation({
   args: { podId: v.string() },
@@ -81,6 +94,7 @@ export const deletePod = mutation({
     if (!pod) return
     // Without the pod nobody can reach the rest, which can be too much to delete at once
     await ctx.db.delete('pods', pod._id)
+    await presence.removeRoom(ctx, pod._id)
     await ctx.scheduler.runAfter(0, internal.podSettings.deletePodContents, { podId: pod._id })
   }
 })

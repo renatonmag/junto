@@ -29,3 +29,7 @@ export function hasMarkdownContent(markdown: string) {
     .split('\n')
     .some(line => !/^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]*)*$/.test(line))
 }
+
+// How often a tab says that it still has a pod's page open, in milliseconds.
+// Browsers slow a background tab's timers down to one run per minute
+export const HEARTBEAT_INTERVAL = 60 * 1000

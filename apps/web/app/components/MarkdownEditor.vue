@@ -25,9 +25,9 @@ import '@milkdown/prose/view/style/prosemirror.css'
 const props = defineProps<{
   label: string
   placeholder: string
-  // The draft pod that uploaded images belong to. Without it, images can't be added
+  // The pod or draft that uploaded images belong to. Without it, images can't be added
   podId?: string
-  // Starts small and scrolls when the text gets long, to fit in a dialog
+  // To fit in a dialog: starts small, scrolls when the text gets long, and has no background of its own
   compact?: boolean
 }>()
 
@@ -151,7 +151,7 @@ function removeLink() {
 
 <template>
   <div class="grid gap-2">
-    <div class="rounded-md bg-muted/50 dark:bg-input/30">
+    <div class="rounded-md" :class="!compact && 'bg-muted/50 dark:bg-input/30'">
       <!-- Preventing mousedown keeps the focus and the selection in the text -->
       <div role="group" aria-label="Formatting" class="flex justify-center gap-1 border-b border-input p-1" @mousedown.prevent>
         <Button type="button" variant="ghost" size="icon-sm" class="aria-pressed:bg-foreground/10" aria-label="Bold" title="Bold" :aria-pressed="active.bold" :disabled="!editor" @click="run(toggleStrongCommand)">

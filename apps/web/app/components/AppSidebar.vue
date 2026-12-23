@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { CompassIcon, FilePenLineIcon, NewspaperIcon, PlusIcon, UsersIcon } from '@lucide/vue'
+
 const links = [
-  { label: 'Feed', to: '/feed' },
-  { label: 'Discover pods', to: '/pods' },
-  { label: 'My pods', to: '/pods/mine' }
+  { label: 'Feed', to: '/feed', icon: NewspaperIcon },
+  { label: 'Discover pods', to: '/pods', icon: CompassIcon },
+  { label: 'My pods', to: '/pods/mine', icon: UsersIcon }
 ]
 
 const route = useRoute()
@@ -10,7 +12,9 @@ const inPods = computed(() => /^\/pods(\/|$)/.test(route.path))
 const creatingPod = computed(() => /^\/pods\/create(\/|$)/.test(route.path))
 const showDrafts = computed(() => creatingPod.value || route.path === '/pods/drafts')
 
-const linkClass = 'block rounded-md px-2 py-1 text-sm font-semibold whitespace-nowrap outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-sidebar-ring/50'
+// Icons are left out on phones, where the bar has no room for them
+const iconClass = 'size-4 shrink-0 max-sm:hidden'
+const linkClass = 'flex items-center gap-2 rounded-md px-2 py-1 text-sm font-semibold whitespace-nowrap outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-sidebar-ring/50'
 </script>
 
 <template>
@@ -21,15 +25,18 @@ const linkClass = 'block rounded-md px-2 py-1 text-sm font-semibold whitespace-n
       <!-- The current section's actions. The space for two is kept when empty, so the links don't move -->
       <div class="flex gap-1 empty:hidden md:h-15 md:flex-col md:empty:block">
         <NuxtLink v-if="inPods" to="/pods/create" :class="[linkClass, creatingPod && 'bg-foreground/10']">
+          <PlusIcon :class="iconClass" />
           Create Pod
         </NuxtLink>
         <NuxtLink v-if="showDrafts" to="/pods/drafts" :class="linkClass" active-class="bg-foreground/10">
+          <FilePenLineIcon :class="iconClass" />
           Drafts
         </NuxtLink>
       </div>
       <ul class="flex gap-1 md:flex-col">
         <li v-for="link in links" :key="link.to">
           <NuxtLink :to="link.to" :class="linkClass" active-class="bg-foreground/10">
+            <component :is="link.icon" :class="iconClass" />
             {{ link.label }}
           </NuxtLink>
         </li>

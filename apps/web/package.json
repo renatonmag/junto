@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@convex-dev/better-auth": "^0.13.1",
+    "@convex-dev/presence": "^0.4.1",
     "@lucide/vue": "^1.96.0",
     "@milkdown/core": "^7.26.1",
     "@milkdown/plugin-history": "^7.26.1",

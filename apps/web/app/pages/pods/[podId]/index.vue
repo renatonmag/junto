@@ -24,6 +24,7 @@ watch(pod, (value) => {
     </div>
     <div class="order-first grid min-w-0 gap-3 lg:order-none">
       <PodCard
+        :pod-id="podId"
         :title="pod.title"
         :image="pod.image"
         :description="pod.description"

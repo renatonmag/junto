@@ -1,7 +1,7 @@
 import type { Id } from '~~/convex/_generated/dataModel'
 import { api } from '#convex/api'
 
-/** Uploads images for a draft to Convex storage. `upload` returns the public URL, or null after setting `error`. */
+/** Uploads images for a pod or draft to Convex storage. `upload` returns the public URL, or null after setting `error`. */
 export function useImageUpload(podId: string) {
   const { mutate: generateUploadUrl } = useConvexMutation(api.pods.generateImageUploadUrl)
   const { mutate: saveImage } = useConvexMutation(api.pods.saveImage)

@@ -29,7 +29,13 @@ defineProps<{
             {{ title }}
           </NuxtLink>
         </p>
-        <PodParticipants :participants="participants" :max-participants="maxParticipants" class="h-6 shrink-0" />
+        <div class="flex shrink-0 items-start gap-2">
+          <PodParticipants :participants="participants" :max-participants="maxParticipants" class="h-6" />
+          <!-- Above the link that covers the row -->
+          <div v-if="$slots.actions" class="relative z-1 -mt-1">
+            <slot name="actions" />
+          </div>
+        </div>
       </div>
       <p v-if="excerpt" class="mt-1 line-clamp-3 text-sm wrap-break-word text-muted-foreground">
         {{ excerpt }}

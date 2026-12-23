@@ -15,7 +15,7 @@ useHead({ title: 'My pods · Junto' })
         <h2 id="created-pods" class="mb-4 font-heading text-lg font-semibold">
           Created by you
         </h2>
-        <PodList :query="api.pods.listMyPods" empty-message="You have no active pods." />
+        <PodList :query="api.pods.listMyPods" empty-message="You have no active pods." editable />
       </section>
       <section aria-labelledby="joined-pods">
         <h2 id="joined-pods" class="mb-4 font-heading text-lg font-semibold">

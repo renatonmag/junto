@@ -1,3 +1,4 @@
+import type { Infer } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { paginationOptsValidator } from 'convex/server'
@@ -29,12 +30,18 @@ export async function requireUserId(ctx: QueryCtx | MutationCtx) {
   return identity.subject
 }
 
-/** The user's own draft, or null. `podId` comes from the URL, so it can be any string. */
-async function findDraft(ctx: QueryCtx | MutationCtx, podId: string) {
+/** The user's own pod or draft, or null. `podId` comes from the URL, so it can be any string. */
+async function findOwnPodOrDraft(ctx: QueryCtx | MutationCtx, podId: string) {
   const userId = await requireUserId(ctx)
   const id = ctx.db.normalizeId('pods', podId)
   const pod = id && await ctx.db.get('pods', id)
-  return pod && pod.ownerId === userId && pod.status === 'draft' ? pod : null
+  return pod && pod.ownerId === userId ? pod : null
+}
+
+/** The user's own draft, or null. */
+async function findDraft(ctx: QueryCtx | MutationCtx, podId: string) {
+  const pod = await findOwnPodOrDraft(ctx, podId)
+  return pod?.status === 'draft' ? pod : null
 }
 
 /** An active pod, or null. `podId` comes from the URL, so it can be any string. */
@@ -201,37 +208,50 @@ export const joinPod = mutation({
   }
 })
 
+export const podDetailsValidator = v.object({
+  title: v.string(),
+  image: v.union(v.string(), v.null()),
+  description: v.string(),
+  maxParticipants: v.number()
+})
+
+/** Saves what the pod form contains, and keeps track of which images the pod uses. */
+export async function saveDetails(ctx: MutationCtx, pod: Doc<'pods'>, details: Infer<typeof podDetailsValidator>) {
+  const { title, image: podImage, description, maxParticipants } = details
+  if (title.length > MAX_TITLE_LENGTH || description.length > MAX_DESCRIPTION_LENGTH) {
+    throw new ConvexError({ code: 'TOO_LONG' })
+  }
+  if (!isValidMaxParticipants(maxParticipants)) throw new ConvexError({ code: 'INVALID_MAX_PARTICIPANTS' })
+  await ctx.db.patch('pods', pod._id, { title, image: podImage ?? undefined, description, maxParticipants })
+
+  const podImageChanged = podImage !== (pod.image ?? null)
+  if (!podImageChanged && description === pod.description) return
+  const images = await podImages(ctx, pod._id).collect()
+  // Only files uploaded to this pod, not any URL
+  if (podImageChanged && podImage !== null && !images.some(image => image.url === podImage)) {
+    throw new ConvexError({ code: 'INVALID_IMAGE' })
+  }
+  for (const image of images) {
+    const used = image.url === podImage || description.includes(image.url)
+    const wasUsed = image.unusedSince === undefined
+    if (used !== wasUsed) {
+      await ctx.db.patch('podImages', image._id, { unusedSince: used ? undefined : Date.now() })
+    }
+  }
+}
+
+/** Throws when an active pod can't have this title and description. */
+export function requireCompleteDetails({ title, description }: { title: string, description: string }) {
+  if (!isCustomPodTitle(title)) throw new ConvexError({ code: 'TITLE_REQUIRED' })
+  if (!hasMarkdownContent(description)) throw new ConvexError({ code: 'DESCRIPTION_REQUIRED' })
+}
+
 export const updateDraft = mutation({
-  args: {
-    podId: v.string(),
-    title: v.string(),
-    image: v.union(v.string(), v.null()),
-    description: v.string(),
-    maxParticipants: v.number()
-  },
-  handler: async (ctx, { podId, title, image: podImage, description, maxParticipants }) => {
+  args: { podId: v.string(), ...podDetailsValidator.fields },
+  handler: async (ctx, { podId, ...details }) => {
     const draft = await findDraft(ctx, podId)
     if (!draft) throw new ConvexError({ code: 'NOT_FOUND' })
-    if (title.length > MAX_TITLE_LENGTH || description.length > MAX_DESCRIPTION_LENGTH) {
-      throw new ConvexError({ code: 'TOO_LONG' })
-    }
-    if (!isValidMaxParticipants(maxParticipants)) throw new ConvexError({ code: 'INVALID_MAX_PARTICIPANTS' })
-    await ctx.db.patch('pods', draft._id, { title, image: podImage ?? undefined, description, maxParticipants })
-
-    const podImageChanged = podImage !== (draft.image ?? null)
-    if (!podImageChanged && description === draft.description) return
-    const images = await podImages(ctx, draft._id).collect()
-    // Only files uploaded to this pod, not any URL
-    if (podImageChanged && podImage !== null && !images.some(image => image.url === podImage)) {
-      throw new ConvexError({ code: 'INVALID_IMAGE' })
-    }
-    for (const image of images) {
-      const used = image.url === podImage || description.includes(image.url)
-      const wasUsed = image.unusedSince === undefined
-      if (used !== wasUsed) {
-        await ctx.db.patch('podImages', image._id, { unusedSince: used ? undefined : Date.now() })
-      }
-    }
+    await saveDetails(ctx, draft, details)
   }
 })
 
@@ -241,8 +261,7 @@ export const submitDraft = mutation({
   handler: async (ctx, { podId }) => {
     const draft = await findDraft(ctx, podId)
     if (!draft) throw new ConvexError({ code: 'NOT_FOUND' })
-    if (!isCustomPodTitle(draft.title)) throw new ConvexError({ code: 'TITLE_REQUIRED' })
-    if (!hasMarkdownContent(draft.description)) throw new ConvexError({ code: 'DESCRIPTION_REQUIRED' })
+    requireCompleteDetails(draft)
     await ctx.db.patch('pods', draft._id, { status: 'active', title: draft.title.trim() })
   }
 })
@@ -266,11 +285,11 @@ export const generateImageUploadUrl = mutation({
   }
 })
 
-/** Adds an uploaded file to a draft and returns its public URL, or null after deleting a file that isn't allowed. */
+/** Adds an uploaded file to the user's own pod or draft and returns its public URL, or null after deleting a file that isn't allowed. */
 export const saveImage = mutation({
   args: { podId: v.string(), storageId: v.id('_storage') },
   handler: async (ctx, { podId, storageId }) => {
-    const draft = await findDraft(ctx, podId)
+    const pod = await findOwnPodOrDraft(ctx, podId)
     const file = await ctx.db.system.get('_storage', storageId)
     const existing = await ctx.db
       .query('podImages')
@@ -280,12 +299,12 @@ export const saveImage = mutation({
     if (!file || existing) return null
 
     const url = await ctx.storage.getUrl(storageId)
-    if (!draft || !url || file.size > MAX_IMAGE_SIZE || !POD_IMAGE_TYPES.includes(file.contentType ?? '')) {
+    if (!pod || !url || file.size > MAX_IMAGE_SIZE || !POD_IMAGE_TYPES.includes(file.contentType ?? '')) {
       await ctx.storage.delete(storageId)
       return null
     }
-    // Unused until a save of the draft contains it
-    await ctx.db.insert('podImages', { podId: draft._id, storageId, url, unusedSince: Date.now() })
+    // Unused until a save of the pod contains it
+    await ctx.db.insert('podImages', { podId: pod._id, storageId, url, unusedSince: Date.now() })
     return url
   }
 })

@@ -3,6 +3,7 @@ import { ImageIcon } from '@lucide/vue'
 import { markdownExcerpt } from '~~/convex/markdown'
 
 const props = defineProps<{
+  podId: string
   title: string
   image: string | null
   // Markdown
@@ -11,6 +12,7 @@ const props = defineProps<{
   maxParticipants: number
 }>()
 
+const online = usePodPresence(props.podId)
 const excerpt = computed(() => markdownExcerpt(props.description))
 </script>
 
@@ -37,13 +39,12 @@ const excerpt = computed(() => markdownExcerpt(props.description))
             {{ participants }}/{{ maxParticipants }}
           </dd>
         </div>
-        <!-- Placeholder: nothing tracks who is online yet -->
         <div class="flex flex-col-reverse">
           <dt class="text-xs text-muted-foreground">
             Online
           </dt>
-          <dd class="font-semibold">
-            –
+          <dd class="font-semibold tabular-nums">
+            {{ online ?? '–' }}
           </dd>
         </div>
       </dl>

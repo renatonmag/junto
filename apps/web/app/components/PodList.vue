@@ -8,6 +8,8 @@ const props = defineProps<{
   emptyMessage: string
   // Opens each pod's about page instead of the pod itself
   toAbout?: boolean
+  // Adds a menu to each pod. Only for pods that the user created
+  editable?: boolean
 }>()
 
 const { data: pods, status, error, isDone, isLoadingMore, loadMore } = useConvexPaginatedQuery(props.query, {}, { numItems: 50, auth: 'required' })
@@ -30,7 +32,11 @@ const { data: pods, status, error, isDone, isLoadingMore, loadMore } = useConvex
         :excerpt="pod.excerpt"
         :participants="pod.participants"
         :max-participants="pod.maxParticipants"
-      />
+      >
+        <template v-if="editable" #actions>
+          <PodActions :pod-id="pod._id" :title="pod.title" />
+        </template>
+      </PodListItem>
     </ul>
     <Button v-if="!isDone" variant="outline" class="mt-6" :disabled="isLoadingMore" @click="loadMore()">
       <Spinner v-if="isLoadingMore" />

@@ -12,6 +12,7 @@ import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as markdown from "../markdown.js";
+import type * as podPresence from "../podPresence.js";
 import type * as podRules from "../podRules.js";
 import type * as podSettings from "../podSettings.js";
 import type * as pods from "../pods.js";
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   http: typeof http;
   markdown: typeof markdown;
+  podPresence: typeof podPresence;
   podRules: typeof podRules;
   podSettings: typeof podSettings;
   pods: typeof pods;
@@ -62,4 +64,5 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   betterAuth: import("@convex-dev/better-auth/_generated/component.js").ComponentApi<"betterAuth">;
+  presence: import("@convex-dev/presence/_generated/component.js").ComponentApi<"presence">;
 };
