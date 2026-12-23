@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 
 const props = defineProps<{
-  query: typeof api.pods.listMyPods | typeof api.pods.listActivePods
+  query: typeof api.pods.listMyPods | typeof api.pods.listJoinedPods | typeof api.pods.listActivePods
   emptyMessage: string
 }>()
 
@@ -18,8 +18,17 @@ const { data: pods, status, error, isDone, isLoadingMore, loadMore } = useConvex
     {{ emptyMessage }}
   </p>
   <div v-else>
-    <ul class="grid gap-4">
-      <PodListItem v-for="pod in pods" :key="pod._id" :title="pod.title" :image="pod.image" :participants="pod.participants" :max-participants="pod.maxParticipants" />
+    <ul class="grid gap-6">
+      <PodListItem
+        v-for="pod in pods"
+        :key="pod._id"
+        :pod-id="pod._id"
+        :title="pod.title"
+        :image="pod.image"
+        :excerpt="pod.excerpt"
+        :participants="pod.participants"
+        :max-participants="pod.maxParticipants"
+      />
     </ul>
     <Button v-if="!isDone" variant="outline" class="mt-6" :disabled="isLoadingMore" @click="loadMore()">
       <Spinner v-if="isLoadingMore" />

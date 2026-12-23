@@ -1,23 +1,38 @@
 <script setup lang="ts">
-import { ImageIcon, UsersIcon } from '@lucide/vue'
+import { ImageIcon } from '@lucide/vue'
 
-defineProps<{ title: string, image: string | null, participants: number, maxParticipants: number }>()
+defineProps<{
+  podId: string
+  title: string
+  image: string | null
+  // Start of the description, as plain text
+  excerpt: string
+  participants: number
+  maxParticipants: number
+}>()
 </script>
 
 <template>
-  <li class="flex min-w-0 items-center gap-4">
+  <!-- On small screens the image goes above the text, which wouldn't fit next to it -->
+  <li class="relative flex min-w-0 flex-col gap-3 sm:flex-row sm:gap-4">
     <!-- The title next to it says what this is -->
-    <img v-if="image" :src="image" alt="" loading="lazy" class="h-16 w-24 shrink-0 rounded-md object-cover">
-    <div v-else class="flex h-16 w-24 shrink-0 items-center justify-center rounded-md bg-muted/50 text-muted-foreground dark:bg-input/30">
-      <ImageIcon class="size-5" />
+    <img v-if="image" :src="image" alt="" loading="lazy" class="h-32 w-48 shrink-0 rounded-md object-cover">
+    <div v-else class="flex h-32 w-48 shrink-0 items-center justify-center rounded-md bg-muted/50 text-muted-foreground dark:bg-input/30">
+      <ImageIcon class="size-8" />
     </div>
-    <p class="min-w-0 font-semibold wrap-break-word">
-      {{ title }}
-    </p>
-    <p class="ml-auto flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground tabular-nums" title="Participants">
-      <UsersIcon class="size-4" aria-hidden="true" />
-      <span class="sr-only">Participants:</span>
-      {{ participants }}/{{ maxParticipants }}
-    </p>
+    <div class="min-w-0 flex-1">
+      <div class="flex items-start justify-between gap-4">
+        <p class="min-w-0 font-semibold wrap-break-word">
+          <!-- Its ::after covers the row, so all of it can be clicked -->
+          <NuxtLink :to="`/pods/${podId}`" class="outline-none after:absolute after:-inset-2 after:rounded-lg hover:after:bg-foreground/5 focus-visible:after:ring-3 focus-visible:after:ring-ring/50">
+            {{ title }}
+          </NuxtLink>
+        </p>
+        <PodParticipants :participants="participants" :max-participants="maxParticipants" class="h-6 shrink-0" />
+      </div>
+      <p v-if="excerpt" class="mt-1 line-clamp-3 text-sm wrap-break-word text-muted-foreground">
+        {{ excerpt }}
+      </p>
+    </div>
   </li>
 </template>

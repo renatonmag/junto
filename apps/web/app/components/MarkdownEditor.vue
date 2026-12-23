@@ -18,7 +18,7 @@ import { BoldIcon, ImageIcon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon, S
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
-import { markdownEditorPlugins } from '@/lib/markdown-editor'
+import { markdownClass, markdownEditorPlugins } from '@/lib/markdown-editor'
 import { POD_IMAGE_TYPES } from '~~/convex/podRules'
 import '@milkdown/prose/view/style/prosemirror.css'
 
@@ -185,7 +185,7 @@ function removeLink() {
         <p v-if="!markdown.trim()" aria-hidden="true" class="pointer-events-none absolute px-3 py-2 text-muted-foreground">
           {{ placeholder }}
         </p>
-        <div ref="root" class="[&_a]:underline [&_a]:underline-offset-4 [&_img]:inline-block [&_img]:max-h-96 [&_img]:max-w-full [&_img]:rounded-md [&_img.ProseMirror-selectednode]:outline-2 [&_img.ProseMirror-selectednode]:outline-ring [&_.ProseMirror>*+*]:mt-3 [&_li_p+p]:mt-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6" />
+        <div ref="root" :class="markdownClass" />
       </div>
     </div>
     <FormAlert v-if="uploadError" type="error" :message="uploadError" />

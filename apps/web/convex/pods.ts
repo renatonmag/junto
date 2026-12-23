@@ -4,6 +4,7 @@ import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
+import { markdownExcerpt } from './markdown'
 import {
   DEFAULT_MAX_PARTICIPANTS,
   DEFAULT_POD_TITLE,
@@ -36,6 +37,22 @@ async function findDraft(ctx: QueryCtx | MutationCtx, podId: string) {
   return pod && pod.ownerId === userId && pod.status === 'draft' ? pod : null
 }
 
+/** An active pod, or null. `podId` comes from the URL, so it can be any string. */
+async function findActivePod(ctx: QueryCtx | MutationCtx, podId: string) {
+  const id = ctx.db.normalizeId('pods', podId)
+  const pod = id && await ctx.db.get('pods', id)
+  return pod && pod.status === 'active' ? pod : null
+}
+
+async function isParticipant(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>, userId: string) {
+  if (pod.ownerId === userId) return true
+  const member = await ctx.db
+    .query('podMembers')
+    .withIndex('by_pod_and_user', q => q.eq('podId', pod._id).eq('userId', userId))
+    .first()
+  return member !== null
+}
+
 /** A user's pods with this status, newest first. */
 function ownPods(ctx: QueryCtx | MutationCtx, ownerId: string, status: Doc<'pods'>['status']) {
   return ctx.db
@@ -44,11 +61,22 @@ function ownPods(ctx: QueryCtx | MutationCtx, ownerId: string, status: Doc<'pods
     .order('desc')
 }
 
+function participation(pod: Doc<'pods'>) {
+  return {
+    participants: pod.participantCount ?? 1,
+    maxParticipants: pod.maxParticipants ?? DEFAULT_MAX_PARTICIPANTS
+  }
+}
+
 /** What a list of active pods shows. Leaves out the owner's ID. */
-function toListItem({ _id, title, image, maxParticipants = DEFAULT_MAX_PARTICIPANTS }: Doc<'pods'>) {
-  // Only the owner, until people can join pods
-  const participants = 1
-  return { _id, title, image: image ?? null, participants, maxParticipants }
+function toListItem(pod: Doc<'pods'>) {
+  return {
+    _id: pod._id,
+    title: pod.title,
+    image: pod.image ?? null,
+    excerpt: markdownExcerpt(pod.description),
+    ...participation(pod)
+  }
 }
 
 function podImages(ctx: MutationCtx, podId: Id<'pods'>) {
@@ -96,12 +124,27 @@ export const listDrafts = query({
   }
 })
 
-/** The user's own active pods. */
+/** The active pods the user created. */
 export const listMyPods = query({
   args: { paginationOpts: paginationOptsValidator },
   handler: async (ctx, { paginationOpts }) => {
     const pods = await ownPods(ctx, await requireUserId(ctx), 'active').paginate(paginationOpts)
     return { ...pods, page: pods.page.map(toListItem) }
+  }
+})
+
+/** The pods the user joined, last joined first. Doesn't include the ones they created. */
+export const listJoinedPods = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const userId = await requireUserId(ctx)
+    const memberships = await ctx.db
+      .query('podMembers')
+      .withIndex('by_user', q => q.eq('userId', userId))
+      .order('desc')
+      .paginate(paginationOpts)
+    const pods = await Promise.all(memberships.page.map(({ podId }) => ctx.db.get('pods', podId)))
+    return { ...memberships, page: pods.filter(pod => pod !== null).map(toListItem) }
   }
 })
 
@@ -116,6 +159,37 @@ export const listActivePods = query({
       .order('desc')
       .paginate(paginationOpts)
     return { ...pods, page: pods.page.map(toListItem) }
+  }
+})
+
+export const getPod = query({
+  args: { podId: v.string() },
+  handler: async (ctx, { podId }) => {
+    const userId = await requireUserId(ctx)
+    const pod = await findActivePod(ctx, podId)
+    return pod && {
+      title: pod.title,
+      image: pod.image ?? null,
+      description: pod.description,
+      ...participation(pod),
+      joined: await isParticipant(ctx, pod, userId)
+    }
+  }
+})
+
+/** Adds the user to an active pod. Does nothing if they are already in it. */
+export const joinPod = mutation({
+  args: { podId: v.string() },
+  handler: async (ctx, { podId }) => {
+    const userId = await requireUserId(ctx)
+    const pod = await findActivePod(ctx, podId)
+    if (!pod) throw new ConvexError({ code: 'NOT_FOUND' })
+    if (await isParticipant(ctx, pod, userId)) return
+
+    const { participants, maxParticipants } = participation(pod)
+    if (participants >= maxParticipants) throw new ConvexError({ code: 'POD_FULL' })
+    await ctx.db.insert('podMembers', { podId: pod._id, userId })
+    await ctx.db.patch('pods', pod._id, { participantCount: participants + 1 })
   }
 })
 

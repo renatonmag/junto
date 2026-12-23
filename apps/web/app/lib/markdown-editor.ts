@@ -110,3 +110,6 @@ export const markdownEditorPlugins = [
   listener,
   upload
 ].flat()
+
+/** Styles for the element the editor is in. */
+export const markdownClass = '[&_a]:underline [&_a]:underline-offset-4 [&_img]:inline-block [&_img]:max-h-96 [&_img]:max-w-full [&_img]:rounded-md [&_img.ProseMirror-selectednode]:outline-2 [&_img.ProseMirror-selectednode]:outline-ring [&_.ProseMirror>*+*]:mt-3 [&_li_p+p]:mt-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6'

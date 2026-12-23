@@ -13,10 +13,21 @@ export default defineSchema({
     // Markdown
     description: v.string(),
     // Includes the owner. Unset means DEFAULT_MAX_PARTICIPANTS
-    maxParticipants: v.optional(v.number())
+    maxParticipants: v.optional(v.number()),
+    // The owner plus the pod's podMembers. Unset means only the owner
+    participantCount: v.optional(v.number())
   })
     .index('by_owner_and_status', ['ownerId', 'status'])
     .index('by_status', ['status']),
+
+  // People who joined a pod. The owner is always in it, and has no document here
+  podMembers: defineTable({
+    podId: v.id('pods'),
+    // Better Auth user ID (identity.subject)
+    userId: v.string()
+  })
+    .index('by_pod_and_user', ['podId', 'userId'])
+    .index('by_user', ['userId']),
 
   // Images uploaded for a pod: its own image, and those in its description
   podImages: defineTable({
