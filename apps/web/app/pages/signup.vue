@@ -13,7 +13,7 @@ const { form, errors, validate } = useZodForm(signUpSchema, { name: '', email: '
 const { execute, status, error } = useSignUp('email')
 const pending = computed(() => status.value === 'pending')
 
-// On success, @nuxtjs/better-auth redirects to ?redirect= or the home page
+// On success, @nuxtjs/better-auth redirects to ?redirect= or the feed
 async function submit() {
   const values = validate()
   if (!values) return

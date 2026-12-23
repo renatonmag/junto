@@ -57,7 +57,7 @@ async function submit() {
             Change password
           </Button>
           <FieldDescription class="text-center">
-            <NuxtLink to="/" class="underline underline-offset-4">Back to home</NuxtLink>
+            <NuxtLink to="/feed" class="underline underline-offset-4">Back to feed</NuxtLink>
           </FieldDescription>
         </FieldGroup>
       </form>
