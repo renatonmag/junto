@@ -3,6 +3,7 @@
 pnpm monorepo.
 
 - `apps/web`: web app (Nuxt)
+- `apps/landing`: landing page (Astro)
 - `packages/*`: shared code, when there is some
 
 ## Development
@@ -11,6 +12,7 @@ pnpm monorepo.
 pnpm install
 pnpm --filter @junto/web dev:convex   # Convex backend, keep it running
 pnpm dev:web     # http://localhost:3000, in a second terminal
+pnpm dev:landing # landing page, http://localhost:4321
 pnpm build
 pnpm typecheck
 ```

@@ -1,0 +1,37 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap');
+
+@import "tailwindcss";
+
+/* Same values as the .dark theme in apps/web/app/assets/css/tailwind.css (Juntô is dark only) */
+@theme {
+  --font-sans: 'Inter', sans-serif;
+  --font-heading: 'Raleway', sans-serif;
+  --color-background: oklch(0.148 0.004 228.8);
+  --color-foreground: oklch(0.987 0.002 197.1);
+  --color-card: oklch(0.218 0.008 223.9);
+  --color-card-foreground: oklch(0.987 0.002 197.1);
+  --color-primary: oklch(0.925 0.005 214.3);
+  --color-primary-foreground: oklch(0.218 0.008 223.9);
+  --color-secondary: oklch(0.275 0.011 216.9);
+  --color-secondary-foreground: oklch(0.987 0.002 197.1);
+  --color-muted: oklch(0.275 0.011 216.9);
+  --color-muted-foreground: oklch(0.723 0.014 214.4);
+  --color-accent: oklch(0.275 0.011 216.9);
+  --color-accent-foreground: oklch(0.987 0.002 197.1);
+  --color-border: oklch(1 0 0 / 10%);
+  --color-input: oklch(1 0 0 / 15%);
+  --color-ring: oklch(0.56 0.021 213.5);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}

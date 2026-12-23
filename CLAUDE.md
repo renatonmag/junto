@@ -3,8 +3,8 @@
 Junto is a social network where like-minded people create and join groups,
 called **pods**. A pod can be about any subject.
 
-pnpm monorepo. Only the web app exists so far; an Astro landing page and a
-React Native app are planned, and will also live under `apps/`.
+pnpm monorepo with the web app and an Astro landing page. A React Native app is
+planned, and will also live under `apps/`.
 
 ## Tech stack
 
@@ -17,6 +17,9 @@ React Native app are planned, and will also live under `apps/`.
   - Fonts: Inter for text, Raleway for headings (`font-heading`)
   - Convex through `nuxt-convex`, for the database and backend functions (`convex/`)
   - Better Auth (email and password, Google), running inside Convex as the `@convex-dev/better-auth` component
+- **Landing page (`apps/landing`, `@junto/landing`):**
+  - Astro 7, static output, TypeScript 6
+  - Tailwind CSS 4 through `@tailwindcss/vite`. The theme in `src/styles/global.css` copies the web app's dark colours and fonts; keep them in sync
 
 ## Convex and auth
 
@@ -34,13 +37,14 @@ Run from the repo root. Use pnpm, not npm: npm fails here on the Node version ch
 
 ```bash
 pnpm dev:web      # dev server on http://localhost:3000
+pnpm dev:landing  # landing page on http://localhost:4321
 pnpm build
 pnpm typecheck
 pnpm --filter @junto/web exec shadcn-vue add <component>
 pnpm --filter @junto/web dev:convex   # push functions and regenerate types; run next to dev:web
 ```
 
-## Dev server: port 3000 only
+## Web app dev server: port 3000 only
 
 Never start the web app's dev server on any port other than 3000.
 
