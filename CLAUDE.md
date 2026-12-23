@@ -12,15 +12,18 @@ React Native app are planned, and will also live under `apps/`.
   - Tailwind CSS 4 through `@tailwindcss/vite`. There is no `tailwind.config`; the theme is in `app/assets/css/tailwind.css`
   - shadcn-vue on Reka UI: Vega style, "mist" base colour, Lucide icons (`components.json`)
   - Fonts: Inter for text, Raleway for headings (`font-heading`)
-  - Better Auth (email and password), stored in Supabase Postgres through `pg`
+  - Convex through `nuxt-convex`, for the database and backend functions (`convex/`)
+  - Better Auth (email and password), running inside Convex as the `@convex-dev/better-auth` component
 
-## Auth and database
+## Convex and auth
 
-- Server config: `apps/web/server/utils/auth.ts` (`auth` is auto-imported in `server/`). Client: `apps/web/app/lib/auth-client.ts`.
-- Better Auth replaces Supabase Auth, so `auth.uid()` in RLS policies doesn't know our users. Check the session in server routes with `auth.api.getSession({ headers: event.headers })`.
-- Auth tables live in the `better_auth` schema. Never move them to `public` or add that schema to Supabase's exposed schemas: it holds password hashes and session tokens.
-- After changing the Better Auth config or plugins, run `auth:migrate`. It changes whichever database `DATABASE_URL` points to, so check that first.
-- Env vars are listed in `apps/web/.env.example`.
+- Follow https://nuxt-convex.onmax.me (raw markdown for any page: `/raw/<path>.md`).
+- Server auth config: `apps/web/convex/auth.ts`. Client: `apps/web/app/auth.config.ts`. Nuxt only proxies `/api/auth/**` to Convex.
+- `apps/web/server/auth.config.ts` is unused, but `@nuxtjs/better-auth` recreates it if deleted. Don't configure auth there.
+- In pages, use `useSignIn`, `useSignUp`, `useSignOut` and `useConvexQuery`, and import `api` from `#convex/api`.
+- In Convex functions, take the user from `ctx.auth.getUserIdentity()`, never from an argument. Public functions can be called by anyone, so check auth in each one.
+- `BETTER_AUTH_SECRET` and `SITE_URL` are set on the Convex deployment (`convex env set`), not in Nuxt's `.env`.
+- `convex/_generated` is committed. `dev:convex` regenerates it; don't edit it by hand.
 
 ## Commands
 
@@ -31,7 +34,7 @@ pnpm dev:web      # dev server on http://localhost:3000
 pnpm build
 pnpm typecheck
 pnpm --filter @junto/web exec shadcn-vue add <component>
-pnpm --filter @junto/web auth:migrate   # create or update the auth tables
+pnpm --filter @junto/web dev:convex   # push functions and regenerate types; run next to dev:web
 ```
 
 ## Dev server: port 3000 only
