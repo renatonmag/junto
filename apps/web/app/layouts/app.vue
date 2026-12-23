@@ -6,7 +6,7 @@ defineProps<{ wide?: boolean }>()
 <template>
   <div class="min-h-svh">
     <AppSidebar />
-    <main class="px-6 pt-10 pb-32 md:pb-10">
+    <main class="px-6 pt-22 pb-32 md:py-10">
       <!-- Centred on the whole page, or as close to it as the sidebar (15rem) allows. 21rem is half of max-w-2xl, and 32rem of max-w-5xl -->
       <div
         class="mx-auto md:mr-0"
