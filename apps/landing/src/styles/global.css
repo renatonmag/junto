@@ -24,6 +24,11 @@
   --color-ring: oklch(0.56 0.021 213.5);
 }
 
+/* Only on the landing page */
+@theme {
+  --color-brand: #ff595e;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -32,6 +37,6 @@
     color-scheme: dark;
   }
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply bg-brand text-white font-sans;
   }
 }
