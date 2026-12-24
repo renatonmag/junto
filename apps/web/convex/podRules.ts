@@ -8,6 +8,8 @@ export const POD_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/w
 export const DEFAULT_MAX_PARTICIPANTS = 5
 export const MIN_MAX_PARTICIPANTS = 2
 export const MAX_MAX_PARTICIPANTS = 10
+// The form asks for a confirmation above this
+export const RECOMMENDED_MAX_PARTICIPANTS = 5
 
 export function isValidMaxParticipants(value: number) {
   return Number.isInteger(value) && value >= MIN_MAX_PARTICIPANTS && value <= MAX_MAX_PARTICIPANTS

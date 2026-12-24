@@ -10,7 +10,7 @@ defineProps<{ podId: string, podTitle: string, isOwner: boolean }>()
 <template>
   <Dialog>
     <DialogTrigger as-child>
-      <Button type="button" variant="outline" class="w-full">
+      <Button type="button" variant="outline" class="min-w-0 flex-1">
         <SettingsIcon aria-hidden="true" />
         Configuration
       </Button>

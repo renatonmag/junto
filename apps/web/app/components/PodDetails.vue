@@ -1,6 +1,8 @@
 <script setup lang="ts">
 defineProps<{
   podId: string
+  // From an invite link
+  inviteCode?: string
   pod: {
     title: string
     image: string | null
@@ -26,7 +28,7 @@ defineProps<{
         </button>
       </PodParticipantList>
       <PodParticipants v-else :participants="pod.participants" :max-participants="pod.maxParticipants" />
-      <PodJoinButton v-if="!pod.joined" :pod-id="podId" :full="pod.participants >= pod.maxParticipants" />
+      <PodJoinButton v-if="!pod.joined" :pod-id="podId" :invite-code="inviteCode" :participants="pod.participants" :max-participants="pod.maxParticipants" />
     </header>
     <MarkdownView :key="pod.description" :markdown="pod.description" class="min-w-0" />
   </article>

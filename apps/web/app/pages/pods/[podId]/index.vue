@@ -12,7 +12,11 @@ useHead({ title: () => `${pod.value?.title ?? 'Pod'} · Junto` })
 
 // This page is for members. Others can read about the pod and join it there
 watch(pod, (value) => {
-  if (value && !value.joined) navigateTo(`/pods/${podId}/about`, { replace: true })
+  if (!value) return
+  const { invite, ...query } = route.query
+  if (!value.joined) navigateTo({ path: `/pods/${podId}/about`, query: { invite } }, { replace: true })
+  // Participants don't need the invite, so it stays unused
+  else if (invite) navigateTo({ query }, { replace: true })
 }, { immediate: true })
 
 useMarkNotificationsSeen(podId)
@@ -42,7 +46,10 @@ function closeLinkedPost() {
         :participants="pod.participants"
         :max-participants="pod.maxParticipants"
       />
-      <PodConfiguration :pod-id="podId" :pod-title="pod.title" :is-owner="pod.isOwner" />
+      <div class="flex gap-2">
+        <PodConfiguration :pod-id="podId" :pod-title="pod.title" :is-owner="pod.isOwner" />
+        <PodInviteDialog v-if="pod.canInvite" :pod-id="podId" />
+      </div>
     </div>
   </div>
   <FormAlert v-else-if="error" type="error" message="Could not load this pod. Please reload the page." />

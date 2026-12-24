@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { TriangleAlertIcon } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import {
@@ -9,7 +10,8 @@ import {
   isCustomPodTitle,
   isValidMaxParticipants,
   MAX_MAX_PARTICIPANTS,
-  MIN_MAX_PARTICIPANTS
+  MIN_MAX_PARTICIPANTS,
+  RECOMMENDED_MAX_PARTICIPANTS
 } from '~~/convex/podRules'
 
 // The form of a draft or an active pod. `submit` is only emitted when everything is filled in
@@ -33,10 +35,30 @@ const maxParticipants = ref<string | number>(form.value.maxParticipants)
 const maxParticipantsValid = computed(() => isValidMaxParticipants(Number(maxParticipants.value)))
 const maxParticipantsInput = useTemplateRef('maxParticipantsInput')
 const maxParticipantsInvalid = ref(false)
-watch(maxParticipants, (value) => {
+
+// Going above the recommended size has to be confirmed once. A pod that is already above it was
+const largePodConfirmed = ref(form.value.maxParticipants > RECOMMENDED_MAX_PARTICIPANTS)
+const largePodWarning = ref(false)
+
+watch(maxParticipants, async (value) => {
   maxParticipantsInvalid.value = false
+  if (!largePodConfirmed.value && Number(value) > RECOMMENDED_MAX_PARTICIPANTS) {
+    largePodWarning.value = true
+    // The input ignores a second change in the same tick
+    await nextTick()
+    maxParticipants.value = RECOMMENDED_MAX_PARTICIPANTS
+    return
+  }
+  if (Number(value) !== RECOMMENDED_MAX_PARTICIPANTS) largePodWarning.value = false
   if (maxParticipantsValid.value) form.value.maxParticipants = Number(value)
-})
+}, { flush: 'post' })
+
+function confirmLargePod() {
+  largePodConfirmed.value = true
+  largePodWarning.value = false
+  // The button that had the focus is gone
+  maxParticipantsInput.value?.$el.focus()
+}
 
 // Typing then replaces the default title
 function selectDefaultTitle() {
@@ -88,20 +110,29 @@ function submit() {
       <FieldLabel for="max-participants">
         Maximum participants
       </FieldLabel>
-      <Input
-        id="max-participants"
-        ref="maxParticipantsInput"
-        v-model="maxParticipants"
-        type="number"
-        inputmode="numeric"
-        :min="MIN_MAX_PARTICIPANTS"
-        :max="MAX_MAX_PARTICIPANTS"
-        required
-        :aria-invalid="maxParticipantsInvalid"
-        :aria-describedby="maxParticipantsInvalid ? 'max-participants-error' : undefined"
-        class="max-w-24"
-        @change="maxParticipantsInvalid = !maxParticipantsValid"
-      />
+      <div class="flex items-center gap-2">
+        <Input
+          id="max-participants"
+          ref="maxParticipantsInput"
+          v-model="maxParticipants"
+          type="number"
+          inputmode="numeric"
+          :min="MIN_MAX_PARTICIPANTS"
+          :max="MAX_MAX_PARTICIPANTS"
+          required
+          :aria-invalid="maxParticipantsInvalid"
+          :aria-describedby="maxParticipantsInvalid ? 'max-participants-error' : largePodWarning ? 'max-participants-warning' : undefined"
+          class="max-w-24"
+          @change="maxParticipantsInvalid = !maxParticipantsValid"
+        />
+        <Button v-if="largePodWarning" type="button" variant="outline" @click="confirmLargePod">
+          I'm sure
+        </Button>
+      </div>
+      <FieldDescription v-if="largePodWarning" id="max-participants-warning" role="alert" class="flex items-start gap-2">
+        <TriangleAlertIcon aria-hidden="true" class="mt-0.5 size-4 shrink-0" />
+        We recommend groups of at most five people. You can change this later.
+      </FieldDescription>
       <FieldError v-if="maxParticipantsInvalid" id="max-participants-error">
         Enter a whole number from {{ MIN_MAX_PARTICIPANTS }} to {{ MAX_MAX_PARTICIPANTS }}.
       </FieldError>

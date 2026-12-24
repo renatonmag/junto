@@ -13,7 +13,8 @@ import {
   DEFAULT_POD_TITLE,
   hasMarkdownContent,
   isCustomPodTitle,
-  isValidMaxParticipants
+  isValidMaxParticipants,
+  MAX_MAX_PARTICIPANTS
 } from './podRules'
 import { getUserSettings } from './userSettings'
 
@@ -65,6 +66,18 @@ export async function isParticipant(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'
 /** Whether the user can delete other people's posts in the pod: its owner and moderators can. */
 export async function canModerate(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>, userId: string) {
   return pod.ownerId === userId || (await findMember(ctx, pod._id, userId))?.isModerator === true
+}
+
+/** Whether the user can create invites to the pod: its owner and moderators can. */
+export const canInvite = canModerate
+
+/** An invite to the pod that still works, or null. `code` comes from the URL, so it can be any string. */
+export async function findInvite(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>, code: string) {
+  const invite = await ctx.db
+    .query('podInvites')
+    .withIndex('by_code', q => q.eq('code', code))
+    .first()
+  return invite && invite.podId === pod._id && await canInvite(ctx, pod, invite.creatorId) ? invite : null
 }
 
 /** A user's pods with this status, newest first. */
@@ -196,24 +209,35 @@ export const getPod = query({
       description: pod.description,
       ...participation(pod),
       joined: await isParticipant(ctx, pod, userId),
-      isOwner: pod.ownerId === userId
+      isOwner: pod.ownerId === userId,
+      canInvite: await canInvite(ctx, pod, userId)
     }
   }
 })
 
-/** Adds the user to an active pod. Does nothing if they are already in it. */
+/**
+ * Adds the user to an active pod. Does nothing if they are already in it.
+ * An invite makes room in a full pod, up to MAX_MAX_PARTICIPANTS, and is used up.
+ */
 export const joinPod = mutation({
-  args: { podId: v.string() },
-  handler: async (ctx, { podId }) => {
+  args: { podId: v.string(), inviteCode: v.optional(v.string()) },
+  handler: async (ctx, { podId, inviteCode }) => {
     const userId = await requireUserId(ctx)
     const pod = await findActivePod(ctx, podId)
     if (!pod) throw new ConvexError({ code: 'NOT_FOUND' })
     if (await isParticipant(ctx, pod, userId)) return
 
     const { participants, maxParticipants } = participation(pod)
-    if (participants >= maxParticipants) throw new ConvexError({ code: 'POD_FULL' })
+    // Without a working invite they can still join like anyone else
+    const invite = inviteCode ? await findInvite(ctx, pod, inviteCode) : null
+    const limit = invite ? MAX_MAX_PARTICIPANTS : maxParticipants
+    if (participants >= limit) throw new ConvexError({ code: 'POD_FULL' })
     await ctx.db.insert('podMembers', { podId: pod._id, userId })
-    await ctx.db.patch('pods', pod._id, { participantCount: participants + 1 })
+    await ctx.db.patch('pods', pod._id, {
+      participantCount: participants + 1,
+      maxParticipants: Math.max(maxParticipants, participants + 1)
+    })
+    if (invite) await ctx.db.delete('podInvites', invite._id)
     await notifyJoin(ctx, pod, userId)
   }
 })

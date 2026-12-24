@@ -74,6 +74,17 @@ export default defineSchema({
     .index('by_pod_and_user', ['podId', 'userId'])
     .index('by_user', ['userId']),
 
+  // Links that let one person join a pod, even a full one. Deleted when they are used
+  podInvites: defineTable({
+    podId: v.id('pods'),
+    // Better Auth user ID (identity.subject). The link only works while they can invite people
+    creatorId: v.string(),
+    // The secret part of the link
+    code: v.string()
+  })
+    .index('by_code', ['code'])
+    .index('by_pod_and_creator', ['podId', 'creatorId']),
+
   // Participants who disabled all of a pod's notifications. Includes owners
   mutedPods: defineTable({
     podId: v.id('pods'),

@@ -16,6 +16,7 @@ import type * as images from "../images.js";
 import type * as markdown from "../markdown.js";
 import type * as notifications from "../notifications.js";
 import type * as notify from "../notify.js";
+import type * as podInvites from "../podInvites.js";
 import type * as podPresence from "../podPresence.js";
 import type * as podRules from "../podRules.js";
 import type * as podSettings from "../podSettings.js";
@@ -40,6 +41,7 @@ declare const fullApi: ApiFromModules<{
   markdown: typeof markdown;
   notifications: typeof notifications;
   notify: typeof notify;
+  podInvites: typeof podInvites;
   podPresence: typeof podPresence;
   podRules: typeof podRules;
   podSettings: typeof podSettings;

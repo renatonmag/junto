@@ -23,7 +23,7 @@ function save(memberId: Id<'podMembers'>, isModerator: boolean) {
       Moderators
     </FieldLegend>
     <FieldDescription>
-      Moderators can delete anyone's posts in this pod.
+      Moderators can delete anyone's posts in this pod, and invite people to it.
     </FieldDescription>
     <FormAlert v-if="error" type="error" message="Could not load the participants. Please try again." />
     <Spinner v-else-if="!members" />
