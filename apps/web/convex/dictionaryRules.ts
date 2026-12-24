@@ -19,6 +19,11 @@ export function compareWords(a: string, b: string) {
   return a < b ? -1 : a > b ? 1 : 0
 }
 
+/** Moves the word that is exactly what was typed to the top, and keeps the order of the others. */
+export function exactMatchFirst<T extends { word: string }>(suggestions: T[], typed: string) {
+  return [...suggestions].sort((a, b) => Number(b.word === typed) - Number(a.word === typed))
+}
+
 /** Packs sorted words. Each one starts with how many letters it shares with the one before, in base 36. */
 export function packWords(words: string[]) {
   return words.map((word, index) => {

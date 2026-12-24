@@ -287,10 +287,11 @@ export async function saveDetails(ctx: MutationCtx, pod: Doc<'pods'>, details: I
   }
 }
 
-/** Throws when an active pod can't have this title and description. */
-export function requireCompleteDetails({ title, description }: { title: string, description: string }) {
+/** Throws when an active pod can't have this title, description and tags. */
+export function requireCompleteDetails({ title, description, tags = [] }: Pick<Doc<'pods'>, 'title' | 'description' | 'tags'>) {
   if (!isCustomPodTitle(title)) throw new ConvexError({ code: 'TITLE_REQUIRED' })
   if (!hasMarkdownContent(description)) throw new ConvexError({ code: 'DESCRIPTION_REQUIRED' })
+  if (!tags.some(tag => normalizeTag(tag) !== '')) throw new ConvexError({ code: 'TAGS_REQUIRED' })
 }
 
 export const updateDraft = mutation({

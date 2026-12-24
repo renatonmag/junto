@@ -1,7 +1,7 @@
 import type { QueryCtx } from './_generated/server'
 import { v } from 'convex/values'
 import { query } from './_generated/server'
-import { lastTagWord, MAX_SUGGESTIONS, MIN_SUGGESTION_START, normalizeText, splitTagWords, unpackWords } from './dictionaryRules'
+import { exactMatchFirst, lastTagWord, MAX_SUGGESTIONS, MIN_SUGGESTION_START, normalizeText, splitTagWords, unpackWords } from './dictionaryRules'
 import { MAX_TAG_LENGTH, MAX_TAGS } from './podRules'
 import { requireUserId } from './pods'
 
@@ -44,9 +44,8 @@ async function findSuggestions(ctx: QueryCtx, start: string) {
     .order('desc')
     .first()
   if (!match || !key.startsWith(match.prefix)) return []
-  return match.words
-    .filter(({ word }) => word !== start && normalizeText(word).startsWith(key))
-    .slice(0, MAX_SUGGESTIONS)
+  const matching = match.words.filter(({ word }) => normalizeText(word).startsWith(key))
+  return exactMatchFirst(matching, start).slice(0, MAX_SUGGESTIONS)
 }
 
 /**

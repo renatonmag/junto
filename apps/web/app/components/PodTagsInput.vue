@@ -2,11 +2,13 @@
 import { XIcon } from '@lucide/vue'
 import { useTimeoutFn } from '@vueuse/core'
 import { api } from '#convex/api'
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { lastTagWord, normalizeText, splitTagWords } from '~~/convex/dictionaryRules'
+import { exactMatchFirst, lastTagWord, normalizeText, splitTagWords } from '~~/convex/dictionaryRules'
 import { MAX_TAG_LENGTH, MAX_TAGS, normalizeTag } from '~~/convex/podRules'
 
+// `missing` shows that at least one tag is required
+defineProps<{ missing?: boolean }>()
 const tags = defineModel<string[]>({ required: true })
 
 const id = useId()
@@ -70,11 +72,11 @@ function complete(word: string) {
 }
 
 const suggestions = computed(() => {
-  const start = lastTagWord(text.value).toLowerCase()
+  const start = lastTagWord(text.value).normalize('NFC').toLowerCase()
   if (!isOpen.value || error.value || start === '') return []
-  return check.value?.suggestions.filter(({ word }) => word !== start
-    && normalizeText(word).startsWith(normalizeText(start))
+  const matching = check.value?.suggestions.filter(({ word }) => normalizeText(word).startsWith(normalizeText(start))
     && normalizeTag(complete(word)).length <= MAX_TAG_LENGTH) ?? []
+  return exactMatchFirst(matching, start)
 })
 watch(suggestions, () => { highlighted.value = -1 })
 
@@ -132,12 +134,17 @@ async function remove(tag: string) {
   lastAdded.value = lastAdded.value.filter(other => other !== tag)
   // The button that had the focus is gone, and the input may just have been enabled
   await nextTick()
+  focus()
+}
+
+function focus() {
   input.value?.$el.focus()
 }
+defineExpose({ focus })
 </script>
 
 <template>
-  <Field>
+  <Field :data-invalid="missing">
     <FieldLabel :for="id">
       Tags
     </FieldLabel>
@@ -163,7 +170,9 @@ async function remove(tag: string) {
         enterkeyhint="enter"
         :placeholder="isFull ? '' : 'Add a tag'"
         :disabled="isFull"
-        :aria-describedby="`${id}-description`"
+        aria-required="true"
+        :aria-invalid="missing"
+        :aria-describedby="missing ? `${id}-error ${id}-description` : `${id}-description`"
         @input="onInput"
         @keydown.enter.prevent="onEnter"
         @keydown.delete="removeLast"
@@ -198,8 +207,11 @@ async function remove(tag: string) {
     <p role="status" class="text-sm text-muted-foreground empty:hidden">
       {{ spellingNote }}
     </p>
+    <FieldError v-if="missing" :id="`${id}-error`">
+      Add at least one tag.
+    </FieldError>
     <FieldDescription :id="`${id}-description`">
-      {{ isFull ? `You have added all ${MAX_TAGS} tags.` : `Up to ${MAX_TAGS} topics that help people find your pod, such as “board games”. Press Enter after each one.` }}
+      {{ isFull ? `You have added all ${MAX_TAGS} tags.` : `One to ${MAX_TAGS} topics that help people find your pod, such as “board games”. Press Enter after each one.` }}
     </FieldDescription>
   </Field>
 </template>

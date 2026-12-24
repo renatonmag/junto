@@ -30,6 +30,10 @@ const descriptionEditor = useTemplateRef('descriptionEditor')
 const descriptionMissing = ref(false)
 watch(() => form.value.description, () => { descriptionMissing.value = false })
 
+const tagsInput = useTemplateRef('tagsInput')
+const tagsMissing = ref(false)
+watch(() => form.value.tags, () => { tagsMissing.value = false })
+
 // What is in the input. Only valid numbers go into the form, so a half-typed one never blocks saving the rest
 const maxParticipants = ref<string | number>(form.value.maxParticipants)
 const maxParticipantsValid = computed(() => isValidMaxParticipants(Number(maxParticipants.value)))
@@ -68,9 +72,11 @@ function selectDefaultTitle() {
 function submit() {
   titleMissing.value = !isCustomPodTitle(form.value.title)
   descriptionMissing.value = !hasMarkdownContent(form.value.description)
+  tagsMissing.value = !form.value.tags.length
   maxParticipantsInvalid.value = !maxParticipantsValid.value
   if (titleMissing.value) return titleInput.value?.focus()
   if (descriptionMissing.value) return descriptionEditor.value?.focus()
+  if (tagsMissing.value) return tagsInput.value?.focus()
   if (maxParticipantsInvalid.value) return maxParticipantsInput.value?.$el.focus()
 
   emit('submit')
@@ -106,7 +112,7 @@ function submit() {
         Give your pod a description.
       </FieldError>
     </Field>
-    <PodTagsInput v-model="form.tags" />
+    <PodTagsInput ref="tagsInput" v-model="form.tags" :missing="tagsMissing" />
     <Field :data-invalid="maxParticipantsInvalid">
       <FieldLabel for="max-participants">
         Maximum participants

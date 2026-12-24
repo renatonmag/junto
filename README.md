@@ -28,12 +28,11 @@ pnpm --filter @junto/web exec convex env set SITE_URL http://localhost:3000
 ### Dictionary
 
 Tags get spelling notes and suggestions from a dictionary in Convex. Load it
-once per deployment, after `dev:convex` has pushed the functions. Until then,
-tags work without them.
+once, after `dev:convex` has pushed the functions. Until then, tags work without
+them. For production, see [below](#after-deploying-to-production).
 
 ```bash
-pnpm --filter @junto/web load:dictionary          # development
-pnpm --filter @junto/web load:dictionary --prod   # production
+pnpm --filter @junto/web load:dictionary
 ```
 
 Its sources and their licences are in `apps/web/NOTICE.md`.
@@ -56,3 +55,20 @@ Without them, email and password still work and the Google button shows an error
 Nuxt needs Node 24.15 or newer on the 24.x line. pnpm downloads a matching
 version into the project (`devEngines.runtime` in `package.json`), so scripts
 run through pnpm work whatever Node is installed globally.
+
+## After deploying to production
+
+Run these once, after the functions are deployed. Running them again does no
+harm.
+
+Load the dictionary, which gives tags their spelling notes and suggestions:
+
+```bash
+pnpm --filter @junto/web load:dictionary --prod
+```
+
+Make pods created before search existed appear in it and on the Discover page:
+
+```bash
+pnpm --filter @junto/web exec convex run podSearch:fillSearchFields --prod
+```
