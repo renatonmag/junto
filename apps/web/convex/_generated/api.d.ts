@@ -12,6 +12,7 @@ import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
 import type * as friends from "../friends.js";
 import type * as http from "../http.js";
+import type * as images from "../images.js";
 import type * as markdown from "../markdown.js";
 import type * as podPresence from "../podPresence.js";
 import type * as podRules from "../podRules.js";
@@ -33,6 +34,7 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   friends: typeof friends;
   http: typeof http;
+  images: typeof images;
   markdown: typeof markdown;
   podPresence: typeof podPresence;
   podRules: typeof podRules;

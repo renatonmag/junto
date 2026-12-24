@@ -6,6 +6,7 @@ import { ConvexError, v } from 'convex/values'
 import { components, internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
 import { authComponent } from './auth'
+import { checkUploadedImage, deleteFile } from './images'
 import { ownPods, requireUserId, toListItem } from './pods'
 import { isValidHandle, MAX_HANDLE_LENGTH, MAX_NAME_LENGTH, normalizeHandle } from './profileRules'
 
@@ -159,6 +160,31 @@ export const saveMyProfile = mutation({
         update: { name: `${firstName} ${lastName}`.trim(), updatedAt: Date.now() }
       }
     })
+  }
+})
+
+/** Sets the user's own picture to an uploaded file, or removes it. Returns false after deleting a file that isn't allowed. */
+export const saveMyImage = mutation({
+  args: { storageId: v.union(v.id('_storage'), v.null()) },
+  handler: async (ctx, { storageId }) => {
+    const userId = await requireUserId(ctx)
+    const profile = await findProfile(ctx, userId)
+    if (!profile) throw new ConvexError({ code: 'NOT_FOUND' })
+
+    const image = storageId && await checkUploadedImage(ctx, storageId)
+    if (storageId && !image) return false
+
+    if (profile.imageStorageId) await deleteFile(ctx, profile.imageStorageId)
+    await ctx.db.patch('userProfiles', profile._id, { imageStorageId: storageId ?? undefined })
+    // Better Auth's own image is what the rest of the app shows
+    await ctx.runMutation(components.betterAuth.adapter.updateOne, {
+      input: {
+        model: 'user',
+        where: [{ field: '_id', value: userId }],
+        update: { image, updatedAt: Date.now() }
+      }
+    })
+    return true
   }
 })
 

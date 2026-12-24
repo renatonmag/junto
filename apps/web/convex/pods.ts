@@ -5,21 +5,19 @@ import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
+import { checkUploadedImage, deleteFile } from './images'
 import { markdownExcerpt } from './markdown'
 import {
   DEFAULT_MAX_PARTICIPANTS,
   DEFAULT_POD_TITLE,
   hasMarkdownContent,
   isCustomPodTitle,
-  isValidMaxParticipants,
-  POD_IMAGE_TYPES
+  isValidMaxParticipants
 } from './podRules'
 import { getUserSettings } from './userSettings'
 
 const MAX_TITLE_LENGTH = 100
 const MAX_DESCRIPTION_LENGTH = 20_000
-
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024
 
 // Leaves time to undo, or to paste an image that was cut
 const UNUSED_IMAGE_LIFETIME = 24 * 60 * 60 * 1000
@@ -99,8 +97,7 @@ export function podImages(ctx: MutationCtx, podId: Id<'pods'>) {
 }
 
 export async function deleteImage(ctx: MutationCtx, image: Doc<'podImages'>) {
-  // Deleting a file that is already gone, for example from the dashboard, throws
-  if (await ctx.db.system.get('_storage', image.storageId)) await ctx.storage.delete(image.storageId)
+  await deleteFile(ctx, image.storageId)
   await ctx.db.delete('podImages', image._id)
 }
 
@@ -303,17 +300,10 @@ export const saveImage = mutation({
   args: { podId: v.string(), storageId: v.id('_storage') },
   handler: async (ctx, { podId, storageId }) => {
     const pod = await findOwnPodOrDraft(ctx, podId)
-    const file = await ctx.db.system.get('_storage', storageId)
-    const existing = await ctx.db
-      .query('podImages')
-      .withIndex('by_storage_id', q => q.eq('storageId', storageId))
-      .first()
-    // A file belongs to one pod, so nobody can claim or delete another pod's image
-    if (!file || existing) return null
-
-    const url = await ctx.storage.getUrl(storageId)
-    if (!pod || !url || file.size > MAX_IMAGE_SIZE || !POD_IMAGE_TYPES.includes(file.contentType ?? '')) {
-      await ctx.storage.delete(storageId)
+    const url = await checkUploadedImage(ctx, storageId)
+    if (!url) return null
+    if (!pod) {
+      await deleteFile(ctx, storageId)
       return null
     }
     // Unused until a save of the pod contains it

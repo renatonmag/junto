@@ -19,7 +19,7 @@ const emit = defineEmits<{ close: [] }>()
 // change while saving, which would flash the other texts
 const isNew = !props.profile.confirmed
 
-const { fetchSession } = useUserSession()
+const { user, fetchSession } = useUserSession()
 const { form, errors, validate } = useZodForm(profileSchema, {
   firstName: props.profile.firstName,
   lastName: props.profile.lastName,
@@ -27,6 +27,27 @@ const { form, errors, validate } = useZodForm(profileSchema, {
 })
 const { mutate: saveProfile, error: saveError } = useConvexMutation(api.profiles.saveMyProfile)
 const saving = ref(false)
+
+const uploadFile = useFileUpload()
+const { mutate: saveImage } = useConvexMutation(api.profiles.saveMyImage)
+// What to save as the picture: a new one, null to remove it, or undefined to keep it
+const newImage = ref<Blob | null>()
+const imageError = ref(false)
+
+/** Saves the picture if it changed. Returns whether it worked. */
+async function submitImage() {
+  imageError.value = false
+  if (newImage.value === undefined) return true
+  try {
+    const saved = await saveImage({ storageId: newImage.value && await uploadFile(newImage.value) })
+    // Saving again, after an error in the other details, shouldn't upload it twice
+    if (saved) newImage.value = undefined
+    imageError.value = !saved
+  } catch {
+    imageError.value = true
+  }
+  return !imageError.value
+}
 
 const handle = computed(() => normalizeHandle(form.value.handle))
 const checkedHandle = refDebounced(handle, 300)
@@ -55,9 +76,14 @@ async function submit() {
   if (!values || handleError.value || saving.value) return
   saving.value = true
   try {
-    await saveProfile(values)
-    // The session has the name that the rest of the app shows
-    await fetchSession({ force: true }).catch(() => {})
+    // First, because the dialog of a new user closes once their details are saved
+    if (!await submitImage()) return
+    try {
+      await saveProfile(values)
+    } finally {
+      // The session has the name and picture that the rest of the app shows
+      await fetchSession({ force: true }).catch(() => {})
+    }
     emit('close')
   } catch {
     // `saveError` is set
@@ -73,7 +99,7 @@ async function submit() {
       <DialogHeader>
         <DialogTitle>{{ isNew ? 'Confirm your details' : 'Edit profile' }}</DialogTitle>
         <DialogDescription>
-          {{ isNew ? 'Check that everything is right, and change what you want. We picked an @ for you.' : 'Your name and your @ on Junto.' }}
+          {{ isNew ? 'Check that everything is right, and change what you want. We picked an @ for you.' : 'Your picture, your name and your @ on Junto.' }}
         </DialogDescription>
       </DialogHeader>
       <form novalidate @submit.prevent="submit">
@@ -83,6 +109,8 @@ async function submit() {
             type="error"
             :message="isConvexError(saveError, 'HANDLE_TAKEN') ? 'Someone just took this @. Please choose another one.' : 'Could not save your details. Please try again.'"
           />
+          <FormAlert v-if="imageError" type="error" message="Could not save your picture. Please try again." />
+          <ProfileImageField v-model="newImage" :name="`${form.firstName} ${form.lastName}`" :current-image="user?.image" :disabled="saving" />
           <FormField v-model="form.firstName" label="Name" name="firstName" type="text" autocomplete="given-name" :error="errors.firstName" />
           <FormField v-model="form.lastName" label="Surname" name="lastName" type="text" autocomplete="family-name" :error="errors.lastName" />
           <Field :data-invalid="!!handleError">

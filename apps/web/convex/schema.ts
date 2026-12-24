@@ -23,10 +23,14 @@ export default defineSchema({
     // Whether the user has checked the details above, which start out generated
     confirmed: v.boolean(),
     // How many friends the user has. Requests don't count. Unset means 0
-    friendCount: v.optional(v.number())
+    friendCount: v.optional(v.number()),
+    // The uploaded picture. Its URL is the image of the Better Auth user. Unset
+    // without a picture, or when it came from Google
+    imageStorageId: v.optional(v.id('_storage'))
   })
     .index('by_user', ['userId'])
-    .index('by_handle', ['handle']),
+    .index('by_handle', ['handle'])
+    .index('by_image_storage_id', ['imageStorageId']),
 
   // Friends and friend requests. Each pair of users has two documents, one from
   // each side, which are always created, changed and deleted together
