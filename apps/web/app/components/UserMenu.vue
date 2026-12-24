@@ -14,7 +14,7 @@ const editingProfile = ref(false)
   <DropdownMenu v-if="user">
     <DropdownMenuTrigger
       aria-label="Account menu"
-      class="flex min-w-0 items-center gap-2.5 rounded-md p-2 text-left outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-sidebar-ring/50 data-[state=open]:bg-foreground/5 md:-mx-2"
+      class="flex min-w-0 items-center gap-2.5 rounded-md p-2 max-sm:p-1 text-left outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-sidebar-ring/50 data-[state=open]:bg-foreground/5 md:-mx-2"
     >
       <UserAvatar :name="user.name" :image="user.image" />
       <span class="hidden min-w-0 leading-tight md:grid">

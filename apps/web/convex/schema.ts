@@ -93,6 +93,29 @@ export default defineSchema({
   })
     .index('by_pod', ['podId']),
 
+  // What happened in a user's pods. Each person who is told has their own document
+  notifications: defineTable({
+    // Better Auth user ID (identity.subject) of the person who is told
+    userId: v.string(),
+    type: v.union(v.literal('post'), v.literal('join'), v.literal('moderator'), v.literal('podDeleted')),
+    // Better Auth user ID of the person who did it
+    actorId: v.string(),
+    // Unset for `podDeleted`. The others are deleted with their pod
+    podId: v.optional(v.id('pods')),
+    // Only for `post`. Deleted with its post
+    postId: v.optional(v.id('posts')),
+    // Only for `podDeleted`. The others show the pod's current title
+    podTitle: v.optional(v.string()),
+    // Unset until the user sees it
+    seenAt: v.optional(v.number())
+  })
+    .index('by_user', ['userId'])
+    .index('by_user_and_seen_at', ['userId', 'seenAt'])
+    .index('by_user_and_pod_and_seen_at', ['userId', 'podId', 'seenAt'])
+    .index('by_pod', ['podId'])
+    .index('by_post', ['postId'])
+    .index('by_seen_at', ['seenAt']),
+
   // Images uploaded for a pod: its own image, and those in its description
   podImages: defineTable({
     podId: v.id('pods'),

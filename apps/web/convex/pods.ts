@@ -7,6 +7,7 @@ import { internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
 import { checkUploadedImage, deleteFile } from './images'
 import { markdownExcerpt } from './markdown'
+import { notifyJoin } from './notify'
 import {
   DEFAULT_MAX_PARTICIPANTS,
   DEFAULT_POD_TITLE,
@@ -213,6 +214,7 @@ export const joinPod = mutation({
     if (participants >= maxParticipants) throw new ConvexError({ code: 'POD_FULL' })
     await ctx.db.insert('podMembers', { podId: pod._id, userId })
     await ctx.db.patch('pods', pod._id, { participantCount: participants + 1 })
+    await notifyJoin(ctx, pod, userId)
   }
 })
 

@@ -2,6 +2,7 @@ import type { MutationCtx, QueryCtx } from './_generated/server'
 import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import { mutation, query } from './_generated/server'
+import { deletePostNotifications, notifyPost } from './notify'
 import { hasMarkdownContent, MAX_POST_TEXT_LENGTH, MAX_POST_TITLE_LENGTH } from './podRules'
 import { canModerate, findActivePod, isParticipant, requireUserId } from './pods'
 import { getPublicUser } from './profiles'
@@ -30,7 +31,8 @@ export const createPost = mutation({
   args: { podId: v.string(), title: v.string(), text: v.string() },
   handler: async (ctx, { podId, title, text }) => {
     const { userId, pod } = await requireParticipant(ctx, podId)
-    await ctx.db.insert('posts', { podId: pod._id, authorId: userId, ...validatePost(title, text) })
+    const postId = await ctx.db.insert('posts', { podId: pod._id, authorId: userId, ...validatePost(title, text) })
+    await notifyPost(ctx, pod, userId, postId)
   }
 })
 
@@ -58,6 +60,7 @@ export const deletePost = mutation({
     const { userId, pod } = await requireParticipant(ctx, post.podId)
     if (post.authorId !== userId && !await canModerate(ctx, pod, userId)) throw new ConvexError({ code: 'FORBIDDEN' })
     await ctx.db.delete('posts', post._id)
+    await deletePostNotifications(ctx, post._id)
   }
 })
 
@@ -87,6 +90,23 @@ export const listPosts = query({
         canEdit: authorId === userId,
         canDelete: authorId === userId || isModerating
       }))
+    }
+  }
+})
+
+/** One post of a pod, or null when it isn't there. `postId` comes from the URL, so it can be any string. */
+export const getPost = query({
+  args: { podId: v.string(), postId: v.string() },
+  handler: async (ctx, { podId, postId }) => {
+    const { pod } = await requireParticipant(ctx, podId)
+    const id = ctx.db.normalizeId('posts', postId)
+    const post = id && await ctx.db.get('posts', id)
+    if (!post || post.podId !== pod._id) return null
+    return {
+      _creationTime: post._creationTime,
+      title: post.title,
+      text: post.text,
+      author: await getPublicUser(ctx, post.authorId)
     }
   }
 })

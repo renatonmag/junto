@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CompassIcon, FilePenLineIcon, HeartHandshakeIcon, NewspaperIcon, PlusIcon, UsersIcon } from '@lucide/vue'
+import { BellIcon, CompassIcon, FilePenLineIcon, HeartHandshakeIcon, NewspaperIcon, PlusIcon, UsersIcon } from '@lucide/vue'
 import { api } from '#convex/api'
 
 const links = [
@@ -11,6 +11,8 @@ const links = [
 
 // Friend requests that wait for an answer
 const { data: requests } = useConvexQuery(api.friends.countRequests, {}, { auth: 'required' })
+
+const { data: unseen } = useConvexQuery(api.notifications.countUnseen, {}, { auth: 'required' })
 
 const route = useRoute()
 const inPods = computed(() => /^\/pods(\/|$)/.test(route.path))
@@ -38,7 +40,7 @@ const linkClass = 'relative flex items-center gap-2 rounded-md px-1.5 py-1 sm:px
           Drafts
         </NuxtLink>
       </div>
-      <ul class="flex gap-1 md:flex-col">
+      <ul class="flex sm:gap-1 md:flex-col">
         <li v-for="link in links" :key="link.to">
           <NuxtLink :to="link.to" :class="linkClass" active-class="bg-foreground/10">
             <component :is="link.icon" :class="iconClass" />
@@ -49,15 +51,26 @@ const linkClass = 'relative flex items-center gap-2 rounded-md px-1.5 py-1 sm:px
             <template v-else>
               {{ link.label }}
             </template>
-            <!-- On phones it sits on the link's corner, as the bar has no room for it -->
-            <span v-if="link.to === '/friends' && requests && requests !== '0'" class="rounded-full bg-primary px-1.5 text-xs leading-5 max-sm:absolute max-sm:-top-2.5 max-sm:-right-2 max-sm:leading-4 text-primary-foreground tabular-nums">
-              {{ requests }}
-              <span class="sr-only">{{ requests === '1' ? 'request' : 'requests' }}</span>
-            </span>
+            <NavCount v-if="link.to === '/friends'" :count="requests" singular="request" plural="requests" />
+          </NuxtLink>
+        </li>
+        <!-- In the bar of small screens, the bell next to the account menu replaces it -->
+        <li class="max-md:hidden">
+          <NuxtLink to="/notifications" :class="linkClass" active-class="bg-foreground/10">
+            <BellIcon :class="iconClass" />
+            Notifications
+            <NavCount :count="unseen" singular="unseen" plural="unseen" />
           </NuxtLink>
         </li>
       </ul>
     </nav>
-    <UserMenu />
+    <div class="flex min-w-0 items-center md:block">
+      <NuxtLink to="/notifications" :class="[linkClass, 'md:hidden']" active-class="bg-foreground/10">
+        <BellIcon class="size-5 shrink-0" />
+        <span class="sr-only">Notifications</span>
+        <NavCount :count="unseen" singular="unseen" plural="unseen" />
+      </NuxtLink>
+      <UserMenu />
+    </div>
   </aside>
 </template>

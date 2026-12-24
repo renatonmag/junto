@@ -4,7 +4,8 @@ import { Spinner } from '@/components/ui/spinner'
 
 definePageMeta({ layout: { name: 'app', props: { wide: true } }, auth: 'user' })
 
-const podId = String(useRoute().params.podId)
+const route = useRoute()
+const podId = String(route.params.podId)
 const { data: pod, error } = useConvexQuery(api.pods.getPod, { podId }, { auth: 'required' })
 
 useHead({ title: () => `${pod.value?.title ?? 'Pod'} · Junto` })
@@ -13,6 +14,15 @@ useHead({ title: () => `${pod.value?.title ?? 'Pod'} · Junto` })
 watch(pod, (value) => {
   if (value && !value.joined) navigateTo(`/pods/${podId}/about`, { replace: true })
 }, { immediate: true })
+
+useMarkNotificationsSeen(podId)
+
+// A post to open, such as from a notification
+const linkedPostId = computed(() => route.query.post ? String(route.query.post) : undefined)
+
+function closeLinkedPost() {
+  navigateTo({ query: { ...route.query, post: undefined } }, { replace: true })
+}
 </script>
 
 <template>
@@ -21,6 +31,7 @@ watch(pod, (value) => {
     <div class="grid min-w-0 gap-6">
       <PodWriteBar :pod-id="podId" :pod-title="pod.title" />
       <PodPosts :pod-id="podId" :pod-title="pod.title" />
+      <PodLinkedPost v-if="linkedPostId" :key="linkedPostId" :pod-id="podId" :post-id="linkedPostId" @close="closeLinkedPost" />
     </div>
     <div class="order-first grid min-w-0 gap-3 lg:order-none">
       <PodCard

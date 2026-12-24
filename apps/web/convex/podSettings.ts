@@ -1,9 +1,9 @@
-import type { Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
 import { authComponent } from './auth'
+import { findMute, notifyModerator, notifyPodDeleted } from './notify'
 import { presence } from './podPresence'
 import { CLEANUP_BATCH_SIZE, deleteImage, findActivePod, podDetailsValidator, podImages, requireCompleteDetails, requireUserId, saveDetails } from './pods'
 import { requireParticipant } from './posts'
@@ -15,13 +15,6 @@ async function findOwnPod(ctx: QueryCtx | MutationCtx, podId: string) {
   const pod = await findActivePod(ctx, podId)
   if (pod && pod.ownerId !== userId) throw new ConvexError({ code: 'FORBIDDEN' })
   return pod
-}
-
-function findMute(ctx: QueryCtx | MutationCtx, podId: Id<'pods'>, userId: string) {
-  return ctx.db
-    .query('mutedPods')
-    .withIndex('by_pod_and_user', q => q.eq('podId', podId).eq('userId', userId))
-    .first()
 }
 
 /** The user's own notification settings for a pod they are in. */
@@ -90,6 +83,7 @@ export const setModerator = mutation({
     const pod = member && await findOwnPod(ctx, member.podId)
     if (!pod) throw new ConvexError({ code: 'NOT_FOUND' })
     await ctx.db.patch('podMembers', memberId, { isModerator })
+    if (isModerator && !member.isModerator) await notifyModerator(ctx, pod, member.userId)
   }
 })
 
@@ -112,6 +106,7 @@ export const deletePod = mutation({
     const pod = await findOwnPod(ctx, podId)
     // It may already be deleted, for example in another tab
     if (!pod) return
+    await notifyPodDeleted(ctx, pod)
     // Without the pod nobody can reach the rest, which can be too much to delete at once
     await ctx.db.delete('pods', pod._id)
     await presence.removeRoom(ctx, pod._id)
@@ -126,14 +121,16 @@ export const deletePodContents = internalMutation({
     const posts = await ctx.db.query('posts').withIndex('by_pod', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
     const members = await ctx.db.query('podMembers').withIndex('by_pod_and_user', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
     const mutes = await ctx.db.query('mutedPods').withIndex('by_pod_and_user', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
+    const notifications = await ctx.db.query('notifications').withIndex('by_pod', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
     const images = await podImages(ctx, podId).take(CLEANUP_BATCH_SIZE)
 
     for (const post of posts) await ctx.db.delete('posts', post._id)
     for (const member of members) await ctx.db.delete('podMembers', member._id)
     for (const mute of mutes) await ctx.db.delete('mutedPods', mute._id)
+    for (const notification of notifications) await ctx.db.delete('notifications', notification._id)
     for (const image of images) await deleteImage(ctx, image)
 
-    if ([posts, members, mutes, images].some(batch => batch.length === CLEANUP_BATCH_SIZE)) {
+    if ([posts, members, mutes, notifications, images].some(batch => batch.length === CLEANUP_BATCH_SIZE)) {
       await ctx.scheduler.runAfter(0, internal.podSettings.deletePodContents, { podId })
     }
   }

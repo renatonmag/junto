@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Id } from '~~/convex/_generated/dataModel'
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 import { markdownExcerpt } from '~~/convex/markdown'
 
 const props = defineProps<{
@@ -42,13 +42,6 @@ const preview = computed(() => markdownExcerpt(props.text, PREVIEW_LENGTH))
         </p>
       </div>
     </article>
-    <!-- Only the text scrolls when the post is long. The post is its own description -->
-    <DialogContent class="max-h-[calc(100svh-4rem)] grid-rows-[auto_auto_minmax(0,1fr)] gap-4 sm:max-w-2xl" :aria-describedby="undefined">
-      <PodPostAuthor :author="author" :created-at="createdAt" class="pr-8" />
-      <DialogTitle class="min-w-0 font-heading text-2xl leading-tight font-semibold wrap-break-word">
-        {{ title }}
-      </DialogTitle>
-      <MarkdownView :key="text" :markdown="text" class="min-w-0 overflow-y-auto" />
-    </DialogContent>
+    <PodPostContent :title="title" :text="text" :author="author" :created-at="createdAt" />
   </Dialog>
 </template>

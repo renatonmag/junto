@@ -14,6 +14,8 @@ import type * as friends from "../friends.js";
 import type * as http from "../http.js";
 import type * as images from "../images.js";
 import type * as markdown from "../markdown.js";
+import type * as notifications from "../notifications.js";
+import type * as notify from "../notify.js";
 import type * as podPresence from "../podPresence.js";
 import type * as podRules from "../podRules.js";
 import type * as podSettings from "../podSettings.js";
@@ -36,6 +38,8 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   images: typeof images;
   markdown: typeof markdown;
+  notifications: typeof notifications;
+  notify: typeof notify;
   podPresence: typeof podPresence;
   podRules: typeof podRules;
   podSettings: typeof podSettings;
