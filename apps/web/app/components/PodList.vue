@@ -3,7 +3,9 @@ import type { api } from '#convex/api'
 import { Spinner } from '@/components/ui/spinner'
 
 const props = defineProps<{
-  query: typeof api.pods.listMyPods | typeof api.pods.listJoinedPods | typeof api.pods.listActivePods
+  query: typeof api.pods.listMyPods | typeof api.pods.listJoinedPods | typeof api.pods.listActivePods | typeof api.profiles.listProfilePods
+  // What the query needs besides the page to load
+  args?: { handle: string }
   emptyMessage: string
   // Opens each pod's about page instead of the pod itself
   toAbout?: boolean
@@ -15,7 +17,7 @@ const PAGE_SIZE = 50
 // The most to load at once, when jumping to a page that is far away
 const MAX_LOAD_SIZE = 100
 
-const { data: pods, status, error, isDone, isLoadingMore, loadMore } = useConvexPaginatedQuery(props.query, {}, { numItems: PAGE_SIZE, auth: 'required' })
+const { data: pods, status, error, isDone, isLoadingMore, loadMore } = useConvexPaginatedQuery(props.query, props.args ?? {}, { numItems: PAGE_SIZE, auth: 'required' })
 
 // Both start at 0. `page` follows `targetPage` once that page is loaded
 const targetPage = ref(0)

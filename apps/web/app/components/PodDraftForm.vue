@@ -18,6 +18,9 @@ const saveError = computed(() => isConvexError(error.value, 'TOO_LONG')
   : 'Could not save this draft.')
 
 const { mutate: submitDraft, error: submitError } = useConvexMutation(api.pods.submitDraft)
+const submitErrorMessage = computed(() => isConvexError(submitError.value, 'POD_LIMIT_REACHED')
+  ? 'You have reached your maximum number of pods. Your draft is saved.'
+  : 'Could not submit this pod. Please try again.')
 const submitting = ref(false)
 
 async function submit() {
@@ -45,7 +48,7 @@ async function submit() {
           Try again
         </Button>
       </div>
-      <FormAlert v-else-if="submitError" type="error" message="Could not submit this pod. Please try again." />
+      <FormAlert v-else-if="submitError" type="error" :message="submitErrorMessage" />
     </template>
     <template #status>
       {{ { saved: 'Draft saved', saving: 'Saving…', error: 'Not saved' }[status] }}

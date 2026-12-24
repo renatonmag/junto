@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { KeyRoundIcon, LogOutIcon } from '@lucide/vue'
+import { KeyRoundIcon, LogOutIcon, UserIcon, UserPenIcon } from '@lucide/vue'
+import { api } from '#convex/api'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
 const { user } = useUserSession()
 const { execute: signOut, status } = useSignOut()
+
+const { data: profile } = useConvexQuery(api.profiles.getMyProfile, {}, { auth: 'required' })
+const editingProfile = ref(false)
 </script>
 
 <template>
@@ -19,6 +23,16 @@ const { execute: signOut, status } = useSignOut()
       </span>
     </DropdownMenuTrigger>
     <DropdownMenuContent side="top" align="end" class="min-w-44">
+      <DropdownMenuItem v-if="profile" as-child>
+        <NuxtLink :to="`/profile/${profile.handle}`">
+          <UserIcon />
+          Profile
+        </NuxtLink>
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="profile" @select="editingProfile = true">
+        <UserPenIcon />
+        Edit profile
+      </DropdownMenuItem>
       <DropdownMenuItem as-child>
         <NuxtLink to="/change-password">
           <KeyRoundIcon />
@@ -31,4 +45,6 @@ const { execute: signOut, status } = useSignOut()
       </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>
+  <!-- Opens by itself for new users, until they confirm their details -->
+  <ProfileDialog v-if="user && profile && (!profile.confirmed || editingProfile)" :profile="profile" @close="editingProfile = false" />
 </template>

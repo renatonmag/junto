@@ -20,9 +20,13 @@ onMounted(async () => {
   const podId = await createDraft().catch(() => null)
   if (podId && !left) await navigateTo(`/pods/create/${podId}`, { replace: true })
 })
+
+const errorMessage = computed(() => isConvexError(error.value, 'POD_LIMIT_REACHED')
+  ? 'You have reached your maximum number of pods.'
+  : 'Could not start a draft. Please reload the page.')
 </script>
 
 <template>
-  <FormAlert v-if="error" type="error" message="Could not start a draft. Please reload the page." />
+  <FormAlert v-if="error" type="error" :message="errorMessage" />
   <Spinner v-else />
 </template>

@@ -2,6 +2,30 @@ import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
 
 export default defineSchema({
+  // One document per user, created at sign-up. Changed by hand in the Convex dashboard
+  userSettings: defineTable({
+    // Better Auth user ID (identity.subject)
+    userId: v.string(),
+    // How many active pods the user can own: a whole number, 0 or more. Drafts don't count
+    maxPods: v.number()
+  })
+    .index('by_user', ['userId']),
+
+  // One document per user, created at sign-up
+  userProfiles: defineTable({
+    // Better Auth user ID (identity.subject)
+    userId: v.string(),
+    firstName: v.string(),
+    // Empty for people with a single name
+    lastName: v.string(),
+    // Unique, and normalized: lowercase, without the @. See profileRules.ts
+    handle: v.string(),
+    // Whether the user has checked the details above, which start out generated
+    confirmed: v.boolean()
+  })
+    .index('by_user', ['userId'])
+    .index('by_handle', ['handle']),
+
   // A draft is a pod that isn't submitted yet, so its ID never changes
   pods: defineTable({
     // Better Auth user ID (identity.subject)

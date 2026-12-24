@@ -20,7 +20,8 @@ export default defineNuxtConfig({
     '/signup': { ssr: false },
     '/change-password': { ssr: false },
     '/feed': { ssr: false },
-    '/pods/**': { ssr: false }
+    '/pods/**': { ssr: false },
+    '/profile/**': { ssr: false }
   },
   css: ['~/assets/css/tailwind.css'],
   // shadcn-vue puts an index.ts next to each component; only scan .vue files

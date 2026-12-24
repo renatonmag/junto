@@ -12,11 +12,15 @@ const { data: draft, error } = useConvexQuery(api.pods.getDraft, { podId }, { au
 // keeps the form in place when submitting makes the pod stop being a draft
 const initialDraft = shallowRef<typeof draft.value>()
 watch(draft, (value) => { initialDraft.value ??= value }, { immediate: true })
+
+const errorMessage = computed(() => isConvexError(error.value, 'POD_LIMIT_REACHED')
+  ? 'You have reached your maximum number of pods.'
+  : 'Could not load this draft. Please reload the page.')
 </script>
 
 <template>
   <PodDraftForm v-if="initialDraft" :pod-id="podId" :draft="initialDraft" />
-  <FormAlert v-else-if="error" type="error" message="Could not load this draft. Please reload the page." />
+  <FormAlert v-else-if="error" type="error" :message="errorMessage" />
   <FormAlert v-else-if="draft === null" type="error" message="This draft does not exist." />
   <Spinner v-else />
 </template>

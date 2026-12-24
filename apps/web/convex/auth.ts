@@ -1,10 +1,12 @@
-import type { GenericCtx } from '@convex-dev/better-auth'
+import type { AuthFunctions, GenericCtx } from '@convex-dev/better-auth'
 import type { DataModel } from './_generated/dataModel'
 import { createClient } from '@convex-dev/better-auth'
 import { convex } from '@convex-dev/better-auth/plugins'
 import { betterAuth } from 'better-auth/minimal'
-import { components } from './_generated/api'
+import { components, internal } from './_generated/api'
 import authConfig from './auth.config'
+import { createProfile } from './profiles'
+import { createUserSettings } from './userSettings'
 
 // Public URL of the Nuxt app, which proxies /api/auth/** to Convex.
 // Set on the Convex deployment, not in Nuxt's .env.
@@ -14,7 +16,23 @@ const siteUrl = process.env.SITE_URL!
 const googleClientId = process.env.GOOGLE_CLIENT_ID
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
 
-export const authComponent = createClient<DataModel>(components.betterAuth)
+const authFunctions: AuthFunctions = internal.auth
+
+export const authComponent = createClient<DataModel>(components.betterAuth, {
+  authFunctions,
+  triggers: {
+    user: {
+      // Part of the sign-up's transaction, so a new user always has settings and a profile
+      onCreate: async (ctx, user) => {
+        await createUserSettings(ctx, user._id)
+        await createProfile(ctx, user)
+      }
+    }
+  }
+})
+
+// Called by the component to run the triggers above
+export const { onCreate } = authComponent.triggersApi()
 
 export function createAuth(ctx: GenericCtx<DataModel>) {
   return betterAuth({

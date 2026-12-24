@@ -17,6 +17,9 @@ import type * as podRules from "../podRules.js";
 import type * as podSettings from "../podSettings.js";
 import type * as pods from "../pods.js";
 import type * as posts from "../posts.js";
+import type * as profileRules from "../profileRules.js";
+import type * as profiles from "../profiles.js";
+import type * as userSettings from "../userSettings.js";
 
 import type {
   ApiFromModules,
@@ -34,6 +37,9 @@ declare const fullApi: ApiFromModules<{
   podSettings: typeof podSettings;
   pods: typeof pods;
   posts: typeof posts;
+  profileRules: typeof profileRules;
+  profiles: typeof profiles;
+  userSettings: typeof userSettings;
 }>;
 
 /**

@@ -14,6 +14,7 @@ import {
   isValidMaxParticipants,
   POD_IMAGE_TYPES
 } from './podRules'
+import { getUserSettings } from './userSettings'
 
 const MAX_TITLE_LENGTH = 100
 const MAX_DESCRIPTION_LENGTH = 20_000
@@ -68,7 +69,7 @@ export async function canModerate(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>,
 }
 
 /** A user's pods with this status, newest first. */
-function ownPods(ctx: QueryCtx | MutationCtx, ownerId: string, status: Doc<'pods'>['status']) {
+export function ownPods(ctx: QueryCtx | MutationCtx, ownerId: string, status: Doc<'pods'>['status']) {
   return ctx.db
     .query('pods')
     .withIndex('by_owner_and_status', q => q.eq('ownerId', ownerId).eq('status', status))
@@ -83,7 +84,7 @@ function participation(pod: Doc<'pods'>) {
 }
 
 /** What a list of active pods shows. Leaves out the owner's ID. */
-function toListItem(pod: Doc<'pods'>) {
+export function toListItem(pod: Doc<'pods'>) {
   return {
     _id: pod._id,
     title: pod.title,
@@ -103,10 +104,18 @@ export async function deleteImage(ctx: MutationCtx, image: Doc<'podImages'>) {
   await ctx.db.delete('podImages', image._id)
 }
 
+/** Throws when the user already has as many active pods as their settings allow. */
+async function requirePodSlot(ctx: QueryCtx | MutationCtx, userId: string) {
+  const { maxPods } = await getUserSettings(ctx, userId)
+  const activePods = await ownPods(ctx, userId, 'active').take(maxPods)
+  if (activePods.length >= maxPods) throw new ConvexError({ code: 'POD_LIMIT_REACHED' })
+}
+
 export const createDraft = mutation({
   args: {},
   handler: async (ctx) => {
     const ownerId = await requireUserId(ctx)
+    await requirePodSlot(ctx, ownerId)
     const latest = await ownPods(ctx, ownerId, 'draft').first()
     // Opening the create page repeatedly shouldn't pile up blank drafts
     const isBlank = latest && !isCustomPodTitle(latest.title) && !latest.image && !latest.description
@@ -117,10 +126,12 @@ export const createDraft = mutation({
   }
 })
 
+/** What the create page starts with. Throws when the user has no room for another pod. */
 export const getDraft = query({
   args: { podId: v.string() },
   handler: async (ctx, { podId }) => {
     const draft = await findDraft(ctx, podId)
+    if (draft) await requirePodSlot(ctx, draft.ownerId)
     return draft && {
       title: draft.title,
       image: draft.image ?? null,
@@ -262,6 +273,8 @@ export const submitDraft = mutation({
     const draft = await findDraft(ctx, podId)
     if (!draft) throw new ConvexError({ code: 'NOT_FOUND' })
     requireCompleteDetails(draft)
+    // The create page checks this too, but several drafts can be open at once
+    await requirePodSlot(ctx, draft.ownerId)
     await ctx.db.patch('pods', draft._id, { status: 'active', title: draft.title.trim() })
   }
 })
