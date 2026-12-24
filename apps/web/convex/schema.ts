@@ -21,10 +21,25 @@ export default defineSchema({
     // Unique, and normalized: lowercase, without the @. See profileRules.ts
     handle: v.string(),
     // Whether the user has checked the details above, which start out generated
-    confirmed: v.boolean()
+    confirmed: v.boolean(),
+    // How many friends the user has. Requests don't count. Unset means 0
+    friendCount: v.optional(v.number())
   })
     .index('by_user', ['userId'])
     .index('by_handle', ['handle']),
+
+  // Friends and friend requests. Each pair of users has two documents, one from
+  // each side, which are always created, changed and deleted together
+  friends: defineTable({
+    // Better Auth user ID (identity.subject)
+    userId: v.string(),
+    // Better Auth user ID of the other person
+    friendId: v.string(),
+    // `requested` when userId sent the request, and `received` when friendId did
+    status: v.union(v.literal('requested'), v.literal('received'), v.literal('friends'))
+  })
+    .index('by_user_and_friend', ['userId', 'friendId'])
+    .index('by_user_and_status', ['userId', 'status']),
 
   // A draft is a pod that isn't submitted yet, so its ID never changes
   pods: defineTable({

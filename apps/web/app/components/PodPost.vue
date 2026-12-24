@@ -10,7 +10,7 @@ const props = defineProps<{
   // Markdown
   text: string
   // Null when the account no longer exists
-  author: { name: string, image: string | null } | null
+  author: { name: string, image: string | null, handle: string | null } | null
   createdAt: number
   // What the user can do with it
   canEdit: boolean

@@ -20,6 +20,7 @@ export default defineNuxtConfig({
     '/signup': { ssr: false },
     '/change-password': { ssr: false },
     '/feed': { ssr: false },
+    '/friends': { ssr: false },
     '/pods/**': { ssr: false },
     '/profile/**': { ssr: false }
   },

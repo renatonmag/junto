@@ -19,7 +19,13 @@ defineProps<{
       <h1 class="font-heading text-4xl font-semibold wrap-break-word">
         {{ pod.title }}
       </h1>
-      <PodParticipants :participants="pod.participants" :max-participants="pod.maxParticipants" />
+      <!-- Only participants can see who is in the pod -->
+      <PodParticipantList v-if="pod.joined" :pod-id="podId">
+        <button type="button" class="justify-self-start rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+          <PodParticipants :participants="pod.participants" :max-participants="pod.maxParticipants" />
+        </button>
+      </PodParticipantList>
+      <PodParticipants v-else :participants="pod.participants" :max-participants="pod.maxParticipants" />
       <PodJoinButton v-if="!pod.joined" :pod-id="podId" :full="pod.participants >= pod.maxParticipants" />
     </header>
     <MarkdownView :key="pod.description" :markdown="pod.description" class="min-w-0" />

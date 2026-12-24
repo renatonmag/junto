@@ -7,6 +7,7 @@ import { authComponent } from './auth'
 import { presence } from './podPresence'
 import { CLEANUP_BATCH_SIZE, deleteImage, findActivePod, podDetailsValidator, podImages, requireCompleteDetails, requireUserId, saveDetails } from './pods'
 import { requireParticipant } from './posts'
+import { getPublicUser } from './profiles'
 
 /** An active pod that the user owns, or null when it no longer exists. Throws when it's someone else's. */
 async function findOwnPod(ctx: QueryCtx | MutationCtx, podId: string) {
@@ -39,6 +40,25 @@ export const setNotificationsDisabled = mutation({
     const mute = await findMute(ctx, pod._id, userId)
     if (disabled && !mute) await ctx.db.insert('mutedPods', { podId: pod._id, userId })
     if (!disabled && mute) await ctx.db.delete('mutedPods', mute._id)
+  }
+})
+
+/** Everyone in the pod: its owner, and then the members in the order they joined. Only for its participants. */
+export const listParticipants = query({
+  args: { podId: v.string() },
+  handler: async (ctx, { podId }) => {
+    const { pod } = await requireParticipant(ctx, podId)
+    // Never many: see MAX_MAX_PARTICIPANTS
+    const members = await ctx.db
+      .query('podMembers')
+      .withIndex('by_pod_and_user', q => q.eq('podId', pod._id))
+      .collect()
+    members.sort((a, b) => a._creationTime - b._creationTime)
+    const people = await Promise.all([pod.ownerId, ...members.map(({ userId }) => userId)].map(async (userId) => {
+      const user = await getPublicUser(ctx, userId)
+      return user && { ...user, isOwner: userId === pod.ownerId }
+    }))
+    return people.filter(person => person !== null)
   }
 })
 

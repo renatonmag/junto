@@ -19,16 +19,21 @@ watch(() => myProfile.value?.handle, (newHandle, oldHandle) => {
 
 <template>
   <div v-if="profile">
-    <header class="mb-10 flex items-center gap-4">
+    <header class="mb-10 flex flex-wrap items-center gap-4">
       <UserAvatar :name="profile.name" :image="profile.image" class="size-20 *:data-[slot=avatar-fallback]:text-2xl" />
-      <div class="min-w-0">
+      <!-- On small screens the button goes below -->
+      <div class="min-w-0 flex-1 basis-48">
         <h1 class="font-heading text-2xl font-semibold wrap-break-word">
           {{ profile.name }}
         </h1>
         <p class="wrap-break-word text-muted-foreground">
           @{{ profile.handle }}
         </p>
+        <p class="mt-1 text-sm text-muted-foreground tabular-nums">
+          {{ profile.friendCount }} {{ profile.friendCount === 1 ? 'friend' : 'friends' }}
+        </p>
       </div>
+      <FriendButton :handle="handle" :name="profile.name" />
     </header>
     <section aria-labelledby="active-pods">
       <h2 id="active-pods" class="mb-4 font-heading text-lg font-semibold">

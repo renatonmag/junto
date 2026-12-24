@@ -16,7 +16,7 @@ const BACKFILL_BATCH_SIZE = 100
 // Letters that Unicode doesn't split into a plain letter and an accent
 const PLAIN_LETTERS: Record<string, string> = { ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', đ: 'd', ð: 'd', ł: 'l', þ: 'th', ı: 'i' }
 
-function findProfile(ctx: QueryCtx | MutationCtx, userId: string) {
+export function findProfile(ctx: QueryCtx | MutationCtx, userId: string) {
   return ctx.db
     .query('userProfiles')
     .withIndex('by_user', q => q.eq('userId', userId))
@@ -24,11 +24,20 @@ function findProfile(ctx: QueryCtx | MutationCtx, userId: string) {
 }
 
 /** The profile with this handle, or null. `handle` comes from the URL, so it can be any string. */
-function findProfileByHandle(ctx: QueryCtx | MutationCtx, handle: string) {
+export function findProfileByHandle(ctx: QueryCtx | MutationCtx, handle: string) {
   return ctx.db
     .query('userProfiles')
     .withIndex('by_handle', q => q.eq('handle', normalizeHandle(handle)))
     .first()
+}
+
+/** What others can see about a user, or null when the account is gone. Leaves out private fields, such as the email. */
+export async function getPublicUser(ctx: QueryCtx | MutationCtx, userId: string) {
+  const user = await authComponent.getAnyUserById(ctx, userId)
+  if (!user) return null
+  const profile = await findProfile(ctx, userId)
+  // The handle is null when they signed up before profiles existed
+  return { name: user.name, image: user.image ?? null, handle: profile?.handle ?? null }
 }
 
 /** Whether nobody else has this normalized handle. In a mutation this can't race: Convex mutations are serializable. */
@@ -96,7 +105,8 @@ export const getProfile = query({
     return profile && user && {
       name: `${profile.firstName} ${profile.lastName}`.trim(),
       image: user.image ?? null,
-      handle: profile.handle
+      handle: profile.handle,
+      friendCount: profile.friendCount ?? 0
     }
   }
 })

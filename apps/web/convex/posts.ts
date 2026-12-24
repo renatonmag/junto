@@ -2,9 +2,9 @@ import type { MutationCtx, QueryCtx } from './_generated/server'
 import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import { mutation, query } from './_generated/server'
-import { authComponent } from './auth'
 import { hasMarkdownContent, MAX_POST_TEXT_LENGTH, MAX_POST_TITLE_LENGTH } from './podRules'
 import { canModerate, findActivePod, isParticipant, requireUserId } from './pods'
+import { getPublicUser } from './profiles'
 
 /** The user and an active pod they are in. Throws when they aren't: posts are only for participants. */
 export async function requireParticipant(ctx: QueryCtx | MutationCtx, podId: string) {
@@ -74,11 +74,7 @@ export const listPosts = query({
 
     const isModerating = await canModerate(ctx, pod, userId)
     const authorIds = [...new Set(posts.page.map(post => post.authorId))]
-    const authors = new Map(await Promise.all(authorIds.map(async (id) => {
-      const user = await authComponent.getAnyUserById(ctx, id)
-      // Leaves out private fields, such as the email. Null when the account is gone
-      return [id, user && { name: user.name, image: user.image ?? null }] as const
-    })))
+    const authors = new Map(await Promise.all(authorIds.map(async id => [id, await getPublicUser(ctx, id)] as const)))
     return {
       ...posts,
       page: posts.page.map(({ _id, _creationTime, authorId, title, text }) => ({

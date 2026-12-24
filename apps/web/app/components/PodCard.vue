@@ -36,7 +36,11 @@ const excerpt = computed(() => markdownExcerpt(props.description))
             Members
           </dt>
           <dd class="font-semibold tabular-nums">
-            {{ participants }}/{{ maxParticipants }}
+            <PodParticipantList :pod-id="podId">
+              <button type="button" title="See who is in this pod" class="rounded-sm px-1 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+                {{ participants }}/{{ maxParticipants }}
+              </button>
+            </PodParticipantList>
           </dd>
         </div>
         <div class="flex flex-col-reverse">
