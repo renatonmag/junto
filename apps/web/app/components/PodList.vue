@@ -62,6 +62,7 @@ watch(page, () => {
         :title="pod.title"
         :image="pod.image"
         :excerpt="pod.excerpt"
+        :tags="pod.tags"
         :participants="pod.participants"
         :max-participants="pod.maxParticipants"
       >

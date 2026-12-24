@@ -22,7 +22,7 @@ const errorMessage = computed(() => {
     : 'Could not log in with Google. Please try again.'
 })
 
-// On success, @nuxtjs/better-auth redirects to ?redirect= or the feed
+// On success, @nuxtjs/better-auth redirects to ?redirect= or My pods
 async function submit() {
   const values = validate()
   if (values) await execute(values)

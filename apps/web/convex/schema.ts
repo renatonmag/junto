@@ -58,10 +58,19 @@ export default defineSchema({
     // Includes the owner. Unset means DEFAULT_MAX_PARTICIPANTS
     maxParticipants: v.optional(v.number()),
     // The owner plus the pod's podMembers. Unset means only the owner
-    participantCount: v.optional(v.number())
+    participantCount: v.optional(v.number()),
+    // Up to MAX_TAGS, normalized with normalizeTag. Unset means none
+    tags: v.optional(v.array(v.string())),
+    // For search and the Discover page, and unset for drafts. See podSearchFields
+    searchTitle: v.optional(v.string()),
+    searchText: v.optional(v.string()),
+    isFull: v.optional(v.boolean())
   })
     .index('by_owner_and_status', ['ownerId', 'status'])
-    .index('by_status', ['status']),
+    .index('by_status', ['status'])
+    .index('by_status_and_full', ['status', 'isFull'])
+    .searchIndex('search_title', { searchField: 'searchTitle', filterFields: ['status', 'isFull'] })
+    .searchIndex('search_text', { searchField: 'searchText', filterFields: ['status', 'isFull'] }),
 
   // People who joined a pod. The owner is always in it, and has no document here
   podMembers: defineTable({
@@ -138,5 +147,27 @@ export default defineSchema({
   })
     .index('by_pod', ['podId'])
     .index('by_storage_id', ['storageId'])
-    .index('by_unused_since', ['unusedSince'])
+    .index('by_unused_since', ['unusedSince']),
+
+  // The correctly spelled words, in order and packed together. See scripts/loadDictionary.ts,
+  // which fills this table and the next one
+  dictionaryWords: defineTable({
+    // The first word, without accents
+    start: v.string(),
+    // See packWords
+    words: v.string()
+  })
+    .index('by_start', ['start']),
+
+  // Words to suggest, the most common ones first
+  dictionarySuggestions: defineTable({
+    // What the words start with, without accents. It is as short as it can be while having all of
+    // the words that start with it. Shorter ones have documents too, with only the most common words
+    prefix: v.string(),
+    words: v.array(v.object({
+      word: v.string(),
+      languages: v.array(v.union(v.literal('en'), v.literal('pt')))
+    }))
+  })
+    .index('by_prefix', ['prefix'])
 })

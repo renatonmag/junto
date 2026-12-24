@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 // `draft` is only the starting point: later updates of it are this form's own saves
 const props = defineProps<{
   podId: string
-  draft: { title: string, image: string | null, description: string, maxParticipants: number }
+  draft: { title: string, image: string | null, description: string, tags: string[], maxParticipants: number }
 }>()
 
 const router = useRouter()

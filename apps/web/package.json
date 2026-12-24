@@ -9,7 +9,8 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
-    "dev:convex": "convex dev"
+    "dev:convex": "convex dev",
+    "load:dictionary": "node scripts/loadDictionary.ts"
   },
   "dependencies": {
     "@convex-dev/better-auth": "^0.13.1",
@@ -45,6 +46,9 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
+    "dictionary-en": "4.0.0",
+    "dictionary-en-gb": "3.0.0",
+    "dictionary-pt": "4.0.0",
     "typescript": "^6.0.3",
     "vue-tsc": "^3.4.4"
   }

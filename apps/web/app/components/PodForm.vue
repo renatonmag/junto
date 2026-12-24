@@ -18,7 +18,7 @@ import {
 defineProps<{ podId: string, submitting: boolean }>()
 const emit = defineEmits<{ submit: [] }>()
 
-const form = defineModel<{ title: string, image: string | null, description: string, maxParticipants: number }>({ required: true })
+const form = defineModel<{ title: string, image: string | null, description: string, tags: string[], maxParticipants: number }>({ required: true })
 
 const imageUploading = ref(false)
 
@@ -106,6 +106,7 @@ function submit() {
         Give your pod a description.
       </FieldError>
     </Field>
+    <PodTagsInput v-model="form.tags" />
     <Field :data-invalid="maxParticipantsInvalid">
       <FieldLabel for="max-participants">
         Maximum participants

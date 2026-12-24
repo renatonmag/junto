@@ -14,8 +14,12 @@ import {
   hasMarkdownContent,
   isCustomPodTitle,
   isValidMaxParticipants,
-  MAX_MAX_PARTICIPANTS
+  MAX_MAX_PARTICIPANTS,
+  MAX_TAG_LENGTH,
+  MAX_TAGS,
+  normalizeTag
 } from './podRules'
+import { isPodFull, podSearchFields } from './searchText'
 import { getUserSettings } from './userSettings'
 
 const MAX_TITLE_LENGTH = 100
@@ -102,6 +106,7 @@ export function toListItem(pod: Doc<'pods'>) {
     title: pod.title,
     image: pod.image ?? null,
     excerpt: markdownExcerpt(pod.description),
+    tags: pod.tags ?? [],
     ...participation(pod)
   }
 }
@@ -129,7 +134,7 @@ export const createDraft = mutation({
     await requirePodSlot(ctx, ownerId)
     const latest = await ownPods(ctx, ownerId, 'draft').first()
     // Opening the create page repeatedly shouldn't pile up blank drafts
-    const isBlank = latest && !isCustomPodTitle(latest.title) && !latest.image && !latest.description
+    const isBlank = latest && !isCustomPodTitle(latest.title) && !latest.image && !latest.description && !latest.tags?.length
       && (latest.maxParticipants ?? DEFAULT_MAX_PARTICIPANTS) === DEFAULT_MAX_PARTICIPANTS
     if (isBlank) return latest._id
 
@@ -147,6 +152,7 @@ export const getDraft = query({
       title: draft.title,
       image: draft.image ?? null,
       description: draft.description,
+      tags: draft.tags ?? [],
       maxParticipants: draft.maxParticipants ?? DEFAULT_MAX_PARTICIPANTS
     }
   }
@@ -184,14 +190,14 @@ export const listJoinedPods = query({
   }
 })
 
-/** Everyone's active pods, newest first. */
+/** Everyone's active pods with room for more people, newest first. */
 export const listActivePods = query({
   args: { paginationOpts: paginationOptsValidator },
   handler: async (ctx, { paginationOpts }) => {
     await requireUserId(ctx)
     const pods = await ctx.db
       .query('pods')
-      .withIndex('by_status', q => q.eq('status', 'active'))
+      .withIndex('by_status_and_full', q => q.eq('status', 'active').eq('isFull', false))
       .order('desc')
       .paginate(paginationOpts)
     return { ...pods, page: pods.page.map(toListItem) }
@@ -207,6 +213,7 @@ export const getPod = query({
       title: pod.title,
       image: pod.image ?? null,
       description: pod.description,
+      tags: pod.tags ?? [],
       ...participation(pod),
       joined: await isParticipant(ctx, pod, userId),
       isOwner: pod.ownerId === userId,
@@ -233,10 +240,8 @@ export const joinPod = mutation({
     const limit = invite ? MAX_MAX_PARTICIPANTS : maxParticipants
     if (participants >= limit) throw new ConvexError({ code: 'POD_FULL' })
     await ctx.db.insert('podMembers', { podId: pod._id, userId })
-    await ctx.db.patch('pods', pod._id, {
-      participantCount: participants + 1,
-      maxParticipants: Math.max(maxParticipants, participants + 1)
-    })
+    const size = { participantCount: participants + 1, maxParticipants: Math.max(maxParticipants, participants + 1) }
+    await ctx.db.patch('pods', pod._id, { ...size, isFull: isPodFull(size) })
     if (invite) await ctx.db.delete('podInvites', invite._id)
     await notifyJoin(ctx, pod, userId)
   }
@@ -246,6 +251,7 @@ export const podDetailsValidator = v.object({
   title: v.string(),
   image: v.union(v.string(), v.null()),
   description: v.string(),
+  tags: v.array(v.string()),
   maxParticipants: v.number()
 })
 
@@ -256,7 +262,14 @@ export async function saveDetails(ctx: MutationCtx, pod: Doc<'pods'>, details: I
     throw new ConvexError({ code: 'TOO_LONG' })
   }
   if (!isValidMaxParticipants(maxParticipants)) throw new ConvexError({ code: 'INVALID_MAX_PARTICIPANTS' })
-  await ctx.db.patch('pods', pod._id, { title, image: podImage ?? undefined, description, maxParticipants })
+  const tags = [...new Set(details.tags.map(normalizeTag))].filter(tag => tag !== '')
+  if (tags.length > MAX_TAGS || tags.some(tag => tag.length > MAX_TAG_LENGTH)) throw new ConvexError({ code: 'INVALID_TAGS' })
+  const changes = { title, image: podImage ?? undefined, description, tags, maxParticipants }
+  await ctx.db.patch('pods', pod._id, {
+    ...changes,
+    // Drafts can't be found, and are saved often
+    ...pod.status === 'active' && podSearchFields({ ...pod, ...changes })
+  })
 
   const podImageChanged = podImage !== (pod.image ?? null)
   if (!podImageChanged && description === pod.description) return
@@ -298,7 +311,8 @@ export const submitDraft = mutation({
     requireCompleteDetails(draft)
     // The create page checks this too, but several drafts can be open at once
     await requirePodSlot(ctx, draft.ownerId)
-    await ctx.db.patch('pods', draft._id, { status: 'active', title: draft.title.trim() })
+    const title = draft.title.trim()
+    await ctx.db.patch('pods', draft._id, { status: 'active', title, ...podSearchFields({ ...draft, title }) })
   }
 })
 

@@ -10,7 +10,7 @@ export default defineNuxtConfig({
   auth: {
     // Better Auth runs in Convex (convex/auth.ts); Nuxt only runs its client
     clientOnly: true,
-    redirects: { login: '/login', guest: '/feed', authenticated: '/feed', logout: '/login' }
+    redirects: { login: '/login', guest: '/pods/mine', authenticated: '/pods/mine', logout: '/login' }
   },
   // Pages with an auth guard: only the browser knows the session, and a redirect
   // while hydrating server-rendered HTML would break the page
@@ -19,7 +19,7 @@ export default defineNuxtConfig({
     '/login': { ssr: false },
     '/signup': { ssr: false },
     '/change-password': { ssr: false },
-    '/feed': { ssr: false },
+    '/credits': { ssr: false },
     '/friends': { ssr: false },
     '/notifications': { ssr: false },
     '/pods/**': { ssr: false },

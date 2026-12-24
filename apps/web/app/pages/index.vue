@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
 
-// Logged-in users are redirected to the feed
+// Logged-in users are redirected to My pods
 definePageMeta({ auth: 'guest' })
 </script>
 

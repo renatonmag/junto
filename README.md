@@ -25,6 +25,19 @@ pnpm --filter @junto/web exec convex env set BETTER_AUTH_SECRET "$(openssl rand 
 pnpm --filter @junto/web exec convex env set SITE_URL http://localhost:3000
 ```
 
+### Dictionary
+
+Tags get spelling notes and suggestions from a dictionary in Convex. Load it
+once per deployment, after `dev:convex` has pushed the functions. Until then,
+tags work without them.
+
+```bash
+pnpm --filter @junto/web load:dictionary          # development
+pnpm --filter @junto/web load:dictionary --prod   # production
+```
+
+Its sources and their licences are in `apps/web/NOTICE.md`.
+
 ### Google sign-in
 
 Create an OAuth client of type "Web application" in the

@@ -7,6 +7,7 @@ defineProps<{
     title: string
     image: string | null
     description: string
+    tags: string[]
     participants: number
     maxParticipants: number
     joined: boolean
@@ -21,6 +22,7 @@ defineProps<{
       <h1 class="font-heading text-4xl font-semibold wrap-break-word">
         {{ pod.title }}
       </h1>
+      <PodTags :tags="pod.tags" />
       <!-- Only participants can see who is in the pod -->
       <PodParticipantList v-if="pod.joined" :pod-id="podId">
         <button type="button" class="justify-self-start rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">

@@ -35,3 +35,13 @@ export function hasMarkdownContent(markdown: string) {
 // How often a tab says that it still has a pod's page open, in milliseconds.
 // Browsers slow a background tab's timers down to one run per minute
 export const HEARTBEAT_INTERVAL = 60 * 1000
+
+export const MAX_TAGS = 5
+export const MAX_TAG_LENGTH = 30
+
+/** The tag as it is saved: lowercase, without a # or extra spaces. Empty when nothing is left. */
+export function normalizeTag(tag: string) {
+  return tag.normalize('NFC').replace(/^[\s#]+/, '').replace(/\s+/g, ' ').trim().toLowerCase()
+}
+
+export const MAX_SEARCH_LENGTH = 100

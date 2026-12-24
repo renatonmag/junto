@@ -14,8 +14,8 @@ watch(pod, (value) => { initialPod.value ??= value }, { immediate: true })
 
 const details = computed(() => {
   if (!initialPod.value?.isOwner) return
-  const { title, image, description, maxParticipants } = initialPod.value
-  return { title, image, description, maxParticipants }
+  const { title, image, description, tags, maxParticipants } = initialPod.value
+  return { title, image, description, tags, maxParticipants }
 })
 </script>
 

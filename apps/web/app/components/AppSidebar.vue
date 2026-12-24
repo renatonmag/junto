@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { BellIcon, CompassIcon, FilePenLineIcon, HeartHandshakeIcon, NewspaperIcon, PlusIcon, UsersIcon } from '@lucide/vue'
+import { BellIcon, CompassIcon, FilePenLineIcon, HeartHandshakeIcon, PlusIcon, UsersIcon } from '@lucide/vue'
 import { api } from '#convex/api'
 
 const links = [
-  { label: 'Feed', to: '/feed', icon: NewspaperIcon },
   { label: 'Discover pods', shortLabel: 'Discover', to: '/pods', icon: CompassIcon },
   { label: 'My pods', to: '/pods/mine', icon: UsersIcon },
   { label: 'Friends', to: '/friends', icon: HeartHandshakeIcon }
@@ -27,7 +26,7 @@ const linkClass = 'relative flex items-center gap-2 rounded-md px-1.5 py-1 sm:px
 <template>
   <!-- A panel in the bottom-left corner; on small screens, a bar along the bottom -->
   <!-- Same colour as MarkdownEditor. The flat gradient lays its translucent tint over an opaque background, so content scrolling behind stays hidden -->
-  <aside class="fixed bottom-0 left-0 z-40 flex w-full items-center justify-between gap-2 bg-background sm:gap-4 bg-linear-to-b from-muted/50 to-muted/50 p-3 text-sidebar-accent-foreground md:h-88 md:w-60 md:flex-col md:items-stretch md:rounded-tr-lg md:px-6 md:py-7 dark:from-input/30 dark:to-input/30">
+  <aside class="fixed bottom-0 left-0 z-40 flex w-full items-center justify-between gap-2 bg-background sm:gap-4 bg-linear-to-b from-muted/50 to-muted/50 p-3 text-sidebar-accent-foreground md:h-81 md:w-60 md:flex-col md:items-stretch md:rounded-tr-lg md:px-6 md:py-7 dark:from-input/30 dark:to-input/30">
     <nav aria-label="Main" class="flex flex-col gap-1 md:-mx-2 md:gap-4">
       <!-- The current section's actions. The space for two is kept when empty, so the links don't move -->
       <div class="flex gap-1 empty:hidden md:h-15 md:flex-col md:empty:block">

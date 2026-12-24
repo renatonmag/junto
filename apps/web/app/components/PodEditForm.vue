@@ -5,7 +5,7 @@ import { api } from '#convex/api'
 // others, so nothing is saved until the owner submits
 const props = defineProps<{
   podId: string
-  pod: { title: string, image: string | null, description: string, maxParticipants: number }
+  pod: { title: string, image: string | null, description: string, tags: string[], maxParticipants: number }
 }>()
 
 const router = useRouter()
@@ -24,6 +24,8 @@ const changed = computed(() => !saved.value && (
   form.value.title !== props.pod.title
   || form.value.image !== props.pod.image
   || form.value.description !== props.pod.description
+  // Tags can't contain commas
+  || form.value.tags.join() !== props.pod.tags.join()
   || form.value.maxParticipants !== props.pod.maxParticipants
 ))
 

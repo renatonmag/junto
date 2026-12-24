@@ -8,6 +8,7 @@ defineProps<{
   image: string | null
   // Start of the description, as plain text
   excerpt: string
+  tags: string[]
   participants: number
   maxParticipants: number
 }>()
@@ -40,6 +41,7 @@ defineProps<{
       <p v-if="excerpt" class="mt-1 line-clamp-3 text-sm wrap-break-word text-muted-foreground">
         {{ excerpt }}
       </p>
+      <PodTags :tags="tags" class="mt-2" />
     </div>
   </li>
 </template>
