@@ -6,6 +6,7 @@ import { MAX_MAX_PARTICIPANTS } from '~~/convex/podRules'
 
 const props = defineProps<{ podId: string, inviteCode?: string, participants: number, maxParticipants: number }>()
 
+const { track } = useAnalytics()
 const { mutate: joinPod, error, isPending } = useConvexMutation(api.pods.joinPod)
 
 const { data: invite, error: inviteError } = useConvexQuery(
@@ -19,9 +20,15 @@ const checkingInvite = computed(() => Boolean(props.inviteCode) && invite.value 
 const full = computed(() => props.participants >= (invite.value ? MAX_MAX_PARTICIPANTS : props.maxParticipants))
 
 // The page's query updates by itself, which removes this button
-function join() {
-  // `error` is set when this fails
-  joinPod({ podId: props.podId, inviteCode: props.inviteCode }).catch(() => {})
+async function join() {
+  const invited = Boolean(invite.value)
+  try {
+    await joinPod({ podId: props.podId, inviteCode: props.inviteCode })
+  } catch {
+    // `error` is set
+    return
+  }
+  track('pod_joined', { invited })
 }
 </script>
 

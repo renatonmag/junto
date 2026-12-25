@@ -37,6 +37,9 @@ jobs:
           CONVEX_URL: https://sensible-lobster-621.convex.cloud
           CONVEX_SITE_URL: https://sensible-lobster-621.convex.site
           NUXT_PUBLIC_SITE_URL: https://junto-web.junto-social.workers.dev
+          # Public, like the URLs. Same values as in the landing page's release script
+          NUXT_PUBLIC_POSTHOG_KEY: phc_sNDVAyxDfoQ4t6sgaG9BczMrs4vC43QnPFkWnLWSenPJ
+          NUXT_PUBLIC_POSTHOG_HOST: https://us.i.posthog.com
 
       # Before the Worker, so the new pages find the functions they call
       - name: Deploy the Convex functions

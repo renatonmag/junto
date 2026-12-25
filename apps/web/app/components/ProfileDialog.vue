@@ -20,6 +20,7 @@ const emit = defineEmits<{ close: [] }>()
 const isNew = !props.profile.confirmed
 
 const { user, fetchSession } = useUserSession()
+const { track } = useAnalytics()
 const { form, errors, validate } = useZodForm(profileSchema, {
   firstName: props.profile.firstName,
   lastName: props.profile.lastName,
@@ -80,6 +81,7 @@ async function submit() {
     if (!await submitImage()) return
     try {
       await saveProfile(values)
+      if (isNew) track('signup_completed')
     } finally {
       // The session has the name and picture that the rest of the app shows
       await fetchSession({ force: true }).catch(() => {})

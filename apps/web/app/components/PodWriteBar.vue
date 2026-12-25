@@ -5,6 +5,7 @@ import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 const props = defineProps<{ podId: string, podTitle: string }>()
 
 const { user } = useUserSession()
+const { track } = useAnalytics()
 const { mutate: createPost, error, isPending } = useConvexMutation(api.posts.createPost)
 const open = ref(false)
 
@@ -24,6 +25,7 @@ async function post() {
     // `error` is set
     return
   }
+  track('post_created')
   // The list of posts updates by itself
   open.value = false
   clear()

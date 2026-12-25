@@ -7,6 +7,15 @@ export default defineNuxtConfig({
   modules: ['nuxt-convex', '@nuxtjs/better-auth'],
   // The app is dark only: this class selects the .dark colours in tailwind.css
   app: { head: { htmlAttrs: { class: 'dark' } } },
+  // Read here to be part of the build: the Worker doesn't have these variables. Without a key, there are no analytics and no banner
+  runtimeConfig: {
+    public: {
+      posthog: {
+        key: process.env.NUXT_PUBLIC_POSTHOG_KEY ?? '',
+        host: process.env.NUXT_PUBLIC_POSTHOG_HOST ?? ''
+      }
+    }
+  },
   auth: {
     // Better Auth runs in Convex (convex/auth.ts); Nuxt only runs its client
     clientOnly: true,
@@ -22,6 +31,7 @@ export default defineNuxtConfig({
     '/credits': { ssr: false },
     '/friends': { ssr: false },
     '/notifications': { ssr: false },
+    '/privacy': { ssr: false },
     '/pods/**': { ssr: false },
     '/profile/**': { ssr: false }
   },

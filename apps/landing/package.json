@@ -7,10 +7,11 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "release": "PUBLIC_APP_URL=https://junto-web.junto-social.workers.dev astro build && wrangler deploy",
+    "release": "PUBLIC_APP_URL=https://junto-web.junto-social.workers.dev PUBLIC_POSTHOG_KEY=phc_sNDVAyxDfoQ4t6sgaG9BczMrs4vC43QnPFkWnLWSenPJ PUBLIC_POSTHOG_HOST=https://us.i.posthog.com astro build && wrangler deploy",
     "typecheck": "astro check"
   },
   "dependencies": {
+    "@junto/analytics": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.2",
     "tailwindcss": "^4.3.5",

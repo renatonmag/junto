@@ -25,6 +25,7 @@ const link = computed(() => code.value
   ? `${window.location.origin}/pods/${props.podId}?invite=${code.value}`
   : '')
 
+const { track } = useAnalytics()
 const { copy, copied } = useClipboard({ legacy: true })
 const copyFailed = ref(false)
 // Not the previous link
@@ -36,6 +37,7 @@ async function copyLink() {
   try {
     await copy(value)
     copiedLink.value = value
+    track('invite_link_copied')
   } catch {
     copyFailed.value = true
   }

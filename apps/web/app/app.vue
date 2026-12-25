@@ -6,5 +6,6 @@
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
+    <AnalyticsBanner />
   </div>
 </template>

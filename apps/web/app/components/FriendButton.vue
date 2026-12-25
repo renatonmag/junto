@@ -14,6 +14,8 @@ const { mutate: sendRequest, error: sendError, isPending: isSending } = useConve
 const { mutate: cancelRequest, error: cancelError, isPending: isCanceling } = useConvexMutation(api.friends.cancelRequest)
 const { mutate: removeFriend, error: removeError, isPending: isRemoving } = useConvexMutation(api.friends.removeFriend)
 
+const { track } = useAnalytics()
+
 const isFriend = computed(() => connection.value === 'friends')
 
 const confirming = ref(false)
@@ -26,8 +28,13 @@ const endError = computed(() => removing.value ? removeError.value : cancelError
 watch(connection, () => { confirming.value = false })
 
 // The query updates by itself, which changes the button. `sendError` is set when this fails
-function befriend() {
-  sendRequest({ handle: props.handle }).catch(() => {})
+async function befriend() {
+  try {
+    await sendRequest({ handle: props.handle })
+  } catch {
+    return
+  }
+  track('friend_request_sent')
 }
 
 function askToConfirm() {
