@@ -1,0 +1,38 @@
+---
+import { PUBLIC_APP_URL } from 'astro:env/client'
+import Background from '../components/Background.astro'
+import Logo from '../components/Logo.astro'
+import PodDemo from '../components/PodDemo.astro'
+import Layout from '../layouts/Layout.astro'
+
+const description =
+  'Juntô is where people who like the same things find each other. Join a pod, a small group of up to 10 people, or start your own about any subject.'
+---
+
+<Layout title="Juntô" description={description}>
+  <Background />
+  <!--
+    One screen, without scrolling: the pod list takes whatever height is left.
+    Side by side, the demo ends on the same row as the hero, so that their buttons line up
+  -->
+  <main
+    class="mx-auto grid h-dvh max-w-7xl grid-rows-[auto_auto_minmax(0,1fr)] gap-x-[8vw] gap-y-6 px-6 py-6 sm:px-10 landscape:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] landscape:grid-rows-[minmax(min-content,1fr)_auto_minmax(0,1fr)] landscape:gap-y-0"
+  >
+    <Logo />
+    <div class="flex flex-col items-start landscape:row-start-2">
+      <h1 class="font-heading text-[clamp(2.25rem,min(6.5vw,14vh),5.5rem)] leading-none font-semibold text-balance">
+        Come make friends
+      </h1>
+      <p class="mt-4 max-w-md font-medium lg:mt-6 lg:text-lg">{description}</p>
+      <a
+        id="create-account"
+        href={new URL('/signup', PUBLIC_APP_URL).href}
+        class="mt-5 inline-flex h-12 items-center rounded-md border-2 border-white px-5 font-medium outline-none hover:bg-white/15 focus-visible:ring-3 focus-visible:ring-white/60 active:translate-y-px lg:mt-8"
+      >
+        Create an account
+      </a>
+    </div>
+    <!-- The negative margin cancels the page's top padding, so that the pods run off the top of the screen -->
+    <PodDemo class="landscape:-mt-6 landscape:col-start-2 landscape:row-span-2 landscape:row-start-1" />
+  </main>
+</Layout>

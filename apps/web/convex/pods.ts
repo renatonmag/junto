@@ -1,0 +1,368 @@
+import type { Infer } from 'convex/values'
+import type { Doc, Id } from './_generated/dataModel'
+import type { MutationCtx, QueryCtx } from './_generated/server'
+import { paginationOptsValidator } from 'convex/server'
+import { ConvexError, v } from 'convex/values'
+import { internal } from './_generated/api'
+import { internalMutation, mutation, query } from './_generated/server'
+import { checkUploadedImage, deleteFile } from './images'
+import { markdownExcerpt } from './markdown'
+import { notifyJoin } from './notify'
+import {
+  DEFAULT_MAX_PARTICIPANTS,
+  DEFAULT_POD_TITLE,
+  hasMarkdownContent,
+  isCustomPodTitle,
+  isValidMaxParticipants,
+  MAX_MAX_PARTICIPANTS,
+  MAX_TAG_LENGTH,
+  MAX_TAGS,
+  normalizeTag
+} from './podRules'
+import { isPodFull, podSearchFields } from './searchText'
+import { getUserSettings } from './userSettings'
+
+const MAX_TITLE_LENGTH = 100
+const MAX_DESCRIPTION_LENGTH = 20_000
+
+// Leaves time to undo, or to paste an image that was cut
+const UNUSED_IMAGE_LIFETIME = 24 * 60 * 60 * 1000
+export const CLEANUP_BATCH_SIZE = 100
+
+export async function requireUserId(ctx: QueryCtx | MutationCtx) {
+  const identity = await ctx.auth.getUserIdentity()
+  if (!identity) throw new ConvexError({ code: 'UNAUTHENTICATED' })
+  return identity.subject
+}
+
+/** The user's own pod or draft, or null. `podId` comes from the URL, so it can be any string. */
+async function findOwnPodOrDraft(ctx: QueryCtx | MutationCtx, podId: string) {
+  const userId = await requireUserId(ctx)
+  const id = ctx.db.normalizeId('pods', podId)
+  const pod = id && await ctx.db.get('pods', id)
+  return pod && pod.ownerId === userId ? pod : null
+}
+
+/** The user's own draft, or null. */
+async function findDraft(ctx: QueryCtx | MutationCtx, podId: string) {
+  const pod = await findOwnPodOrDraft(ctx, podId)
+  return pod?.status === 'draft' ? pod : null
+}
+
+/** An active pod, or null. `podId` comes from the URL, so it can be any string. */
+export async function findActivePod(ctx: QueryCtx | MutationCtx, podId: string) {
+  const id = ctx.db.normalizeId('pods', podId)
+  const pod = id && await ctx.db.get('pods', id)
+  return pod && pod.status === 'active' ? pod : null
+}
+
+function findMember(ctx: QueryCtx | MutationCtx, podId: Id<'pods'>, userId: string) {
+  return ctx.db
+    .query('podMembers')
+    .withIndex('by_pod_and_user', q => q.eq('podId', podId).eq('userId', userId))
+    .first()
+}
+
+export async function isParticipant(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>, userId: string) {
+  return pod.ownerId === userId || await findMember(ctx, pod._id, userId) !== null
+}
+
+/** Whether the user can delete other people's posts in the pod: its owner and moderators can. */
+export async function canModerate(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>, userId: string) {
+  return pod.ownerId === userId || (await findMember(ctx, pod._id, userId))?.isModerator === true
+}
+
+/** Whether the user can create invites to the pod: its owner and moderators can. */
+export const canInvite = canModerate
+
+/** An invite to the pod that still works, or null. `code` comes from the URL, so it can be any string. */
+export async function findInvite(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>, code: string) {
+  const invite = await ctx.db
+    .query('podInvites')
+    .withIndex('by_code', q => q.eq('code', code))
+    .first()
+  return invite && invite.podId === pod._id && await canInvite(ctx, pod, invite.creatorId) ? invite : null
+}
+
+/** A user's pods with this status, newest first. */
+export function ownPods(ctx: QueryCtx | MutationCtx, ownerId: string, status: Doc<'pods'>['status']) {
+  return ctx.db
+    .query('pods')
+    .withIndex('by_owner_and_status', q => q.eq('ownerId', ownerId).eq('status', status))
+    .order('desc')
+}
+
+function participation(pod: Doc<'pods'>) {
+  return {
+    participants: pod.participantCount ?? 1,
+    maxParticipants: pod.maxParticipants ?? DEFAULT_MAX_PARTICIPANTS
+  }
+}
+
+/** What a list of active pods shows. Leaves out the owner's ID. */
+export function toListItem(pod: Doc<'pods'>) {
+  return {
+    _id: pod._id,
+    title: pod.title,
+    image: pod.image ?? null,
+    excerpt: markdownExcerpt(pod.description),
+    tags: pod.tags ?? [],
+    ...participation(pod)
+  }
+}
+
+export function podImages(ctx: MutationCtx, podId: Id<'pods'>) {
+  return ctx.db.query('podImages').withIndex('by_pod', q => q.eq('podId', podId))
+}
+
+export async function deleteImage(ctx: MutationCtx, image: Doc<'podImages'>) {
+  await deleteFile(ctx, image.storageId)
+  await ctx.db.delete('podImages', image._id)
+}
+
+/** Throws when the user already has as many active pods as their settings allow. */
+async function requirePodSlot(ctx: QueryCtx | MutationCtx, userId: string) {
+  const { maxPods } = await getUserSettings(ctx, userId)
+  const activePods = await ownPods(ctx, userId, 'active').take(maxPods)
+  if (activePods.length >= maxPods) throw new ConvexError({ code: 'POD_LIMIT_REACHED' })
+}
+
+export const createDraft = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const ownerId = await requireUserId(ctx)
+    await requirePodSlot(ctx, ownerId)
+    const latest = await ownPods(ctx, ownerId, 'draft').first()
+    // Opening the create page repeatedly shouldn't pile up blank drafts
+    const isBlank = latest && !isCustomPodTitle(latest.title) && !latest.image && !latest.description && !latest.tags?.length
+      && (latest.maxParticipants ?? DEFAULT_MAX_PARTICIPANTS) === DEFAULT_MAX_PARTICIPANTS
+    if (isBlank) return latest._id
+
+    return await ctx.db.insert('pods', { ownerId, status: 'draft', title: DEFAULT_POD_TITLE, description: '' })
+  }
+})
+
+/** What the create page starts with. Throws when the user has no room for another pod. */
+export const getDraft = query({
+  args: { podId: v.string() },
+  handler: async (ctx, { podId }) => {
+    const draft = await findDraft(ctx, podId)
+    if (draft) await requirePodSlot(ctx, draft.ownerId)
+    return draft && {
+      title: draft.title,
+      image: draft.image ?? null,
+      description: draft.description,
+      tags: draft.tags ?? [],
+      maxParticipants: draft.maxParticipants ?? DEFAULT_MAX_PARTICIPANTS
+    }
+  }
+})
+
+export const listDrafts = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const drafts = await ownPods(ctx, await requireUserId(ctx), 'draft').paginate(paginationOpts)
+    return { ...drafts, page: drafts.page.map(({ _id, title }) => ({ _id, title })) }
+  }
+})
+
+/** The active pods the user created. */
+export const listMyPods = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const pods = await ownPods(ctx, await requireUserId(ctx), 'active').paginate(paginationOpts)
+    return { ...pods, page: pods.page.map(toListItem) }
+  }
+})
+
+/** The pods the user joined, last joined first. Doesn't include the ones they created. */
+export const listJoinedPods = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const userId = await requireUserId(ctx)
+    const memberships = await ctx.db
+      .query('podMembers')
+      .withIndex('by_user', q => q.eq('userId', userId))
+      .order('desc')
+      .paginate(paginationOpts)
+    const pods = await Promise.all(memberships.page.map(({ podId }) => ctx.db.get('pods', podId)))
+    return { ...memberships, page: pods.filter(pod => pod !== null).map(toListItem) }
+  }
+})
+
+/** Everyone's active pods with room for more people, newest first. */
+export const listActivePods = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    await requireUserId(ctx)
+    const pods = await ctx.db
+      .query('pods')
+      .withIndex('by_status_and_full', q => q.eq('status', 'active').eq('isFull', false))
+      .order('desc')
+      .paginate(paginationOpts)
+    return { ...pods, page: pods.page.map(toListItem) }
+  }
+})
+
+export const getPod = query({
+  args: { podId: v.string() },
+  handler: async (ctx, { podId }) => {
+    const userId = await requireUserId(ctx)
+    const pod = await findActivePod(ctx, podId)
+    return pod && {
+      title: pod.title,
+      image: pod.image ?? null,
+      description: pod.description,
+      tags: pod.tags ?? [],
+      ...participation(pod),
+      joined: await isParticipant(ctx, pod, userId),
+      isOwner: pod.ownerId === userId,
+      canInvite: await canInvite(ctx, pod, userId)
+    }
+  }
+})
+
+/**
+ * Adds the user to an active pod. Does nothing if they are already in it.
+ * An invite makes room in a full pod, up to MAX_MAX_PARTICIPANTS, and is used up.
+ */
+export const joinPod = mutation({
+  args: { podId: v.string(), inviteCode: v.optional(v.string()) },
+  handler: async (ctx, { podId, inviteCode }) => {
+    const userId = await requireUserId(ctx)
+    const pod = await findActivePod(ctx, podId)
+    if (!pod) throw new ConvexError({ code: 'NOT_FOUND' })
+    if (await isParticipant(ctx, pod, userId)) return
+
+    const { participants, maxParticipants } = participation(pod)
+    // Without a working invite they can still join like anyone else
+    const invite = inviteCode ? await findInvite(ctx, pod, inviteCode) : null
+    const limit = invite ? MAX_MAX_PARTICIPANTS : maxParticipants
+    if (participants >= limit) throw new ConvexError({ code: 'POD_FULL' })
+    await ctx.db.insert('podMembers', { podId: pod._id, userId })
+    const size = { participantCount: participants + 1, maxParticipants: Math.max(maxParticipants, participants + 1) }
+    await ctx.db.patch('pods', pod._id, { ...size, isFull: isPodFull(size) })
+    if (invite) await ctx.db.delete('podInvites', invite._id)
+    await notifyJoin(ctx, pod, userId)
+  }
+})
+
+export const podDetailsValidator = v.object({
+  title: v.string(),
+  image: v.union(v.string(), v.null()),
+  description: v.string(),
+  tags: v.array(v.string()),
+  maxParticipants: v.number()
+})
+
+/** Saves what the pod form contains, and keeps track of which images the pod uses. */
+export async function saveDetails(ctx: MutationCtx, pod: Doc<'pods'>, details: Infer<typeof podDetailsValidator>) {
+  const { title, image: podImage, description, maxParticipants } = details
+  if (title.length > MAX_TITLE_LENGTH || description.length > MAX_DESCRIPTION_LENGTH) {
+    throw new ConvexError({ code: 'TOO_LONG' })
+  }
+  if (!isValidMaxParticipants(maxParticipants)) throw new ConvexError({ code: 'INVALID_MAX_PARTICIPANTS' })
+  const tags = [...new Set(details.tags.map(normalizeTag))].filter(tag => tag !== '')
+  if (tags.length > MAX_TAGS || tags.some(tag => tag.length > MAX_TAG_LENGTH)) throw new ConvexError({ code: 'INVALID_TAGS' })
+  const changes = { title, image: podImage ?? undefined, description, tags, maxParticipants }
+  await ctx.db.patch('pods', pod._id, {
+    ...changes,
+    // Drafts can't be found, and are saved often
+    ...pod.status === 'active' && podSearchFields({ ...pod, ...changes })
+  })
+
+  const podImageChanged = podImage !== (pod.image ?? null)
+  if (!podImageChanged && description === pod.description) return
+  const images = await podImages(ctx, pod._id).collect()
+  // Only files uploaded to this pod, not any URL
+  if (podImageChanged && podImage !== null && !images.some(image => image.url === podImage)) {
+    throw new ConvexError({ code: 'INVALID_IMAGE' })
+  }
+  for (const image of images) {
+    const used = image.url === podImage || description.includes(image.url)
+    const wasUsed = image.unusedSince === undefined
+    if (used !== wasUsed) {
+      await ctx.db.patch('podImages', image._id, { unusedSince: used ? undefined : Date.now() })
+    }
+  }
+}
+
+/** Throws when an active pod can't have this title, description and tags. */
+export function requireCompleteDetails({ title, description, tags = [] }: Pick<Doc<'pods'>, 'title' | 'description' | 'tags'>) {
+  if (!isCustomPodTitle(title)) throw new ConvexError({ code: 'TITLE_REQUIRED' })
+  if (!hasMarkdownContent(description)) throw new ConvexError({ code: 'DESCRIPTION_REQUIRED' })
+  if (!tags.some(tag => normalizeTag(tag) !== '')) throw new ConvexError({ code: 'TAGS_REQUIRED' })
+}
+
+export const updateDraft = mutation({
+  args: { podId: v.string(), ...podDetailsValidator.fields },
+  handler: async (ctx, { podId, ...details }) => {
+    const draft = await findDraft(ctx, podId)
+    if (!draft) throw new ConvexError({ code: 'NOT_FOUND' })
+    await saveDetails(ctx, draft, details)
+  }
+})
+
+/** Turns a draft into an active pod. */
+export const submitDraft = mutation({
+  args: { podId: v.string() },
+  handler: async (ctx, { podId }) => {
+    const draft = await findDraft(ctx, podId)
+    if (!draft) throw new ConvexError({ code: 'NOT_FOUND' })
+    requireCompleteDetails(draft)
+    // The create page checks this too, but several drafts can be open at once
+    await requirePodSlot(ctx, draft.ownerId)
+    const title = draft.title.trim()
+    await ctx.db.patch('pods', draft._id, { status: 'active', title, ...podSearchFields({ ...draft, title }) })
+  }
+})
+
+export const deleteDraft = mutation({
+  args: { podId: v.string() },
+  handler: async (ctx, { podId }) => {
+    const draft = await findDraft(ctx, podId)
+    // It may already be deleted, for example in another tab
+    if (!draft) return
+    for await (const image of podImages(ctx, draft._id)) await deleteImage(ctx, image)
+    await ctx.db.delete('pods', draft._id)
+  }
+})
+
+export const generateImageUploadUrl = mutation({
+  args: {},
+  handler: async (ctx) => {
+    await requireUserId(ctx)
+    return await ctx.storage.generateUploadUrl()
+  }
+})
+
+/** Adds an uploaded file to the user's own pod or draft and returns its public URL, or null after deleting a file that isn't allowed. */
+export const saveImage = mutation({
+  args: { podId: v.string(), storageId: v.id('_storage') },
+  handler: async (ctx, { podId, storageId }) => {
+    const pod = await findOwnPodOrDraft(ctx, podId)
+    const url = await checkUploadedImage(ctx, storageId)
+    if (!url) return null
+    if (!pod) {
+      await deleteFile(ctx, storageId)
+      return null
+    }
+    // Unused until a save of the pod contains it
+    await ctx.db.insert('podImages', { podId: pod._id, storageId, url, unusedSince: Date.now() })
+    return url
+  }
+})
+
+/** Deletes images that their pod stopped using a while ago, or never used. Runs daily (crons.ts). */
+export const deleteUnusedImages = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const images = await ctx.db
+      .query('podImages')
+      // Images in use have no unusedSince, which sorts before every number
+      .withIndex('by_unused_since', q => q.gt('unusedSince', 0).lt('unusedSince', Date.now() - UNUSED_IMAGE_LIFETIME))
+      .take(CLEANUP_BATCH_SIZE)
+    for (const image of images) await deleteImage(ctx, image)
+    if (images.length === CLEANUP_BATCH_SIZE) await ctx.scheduler.runAfter(0, internal.pods.deleteUnusedImages, {})
+  }
+})

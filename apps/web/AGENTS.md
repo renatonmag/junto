@@ -1,3 +1,8 @@
+# Junto web app
+
+Junto is a social network where like-minded people create and join groups,
+called **pods**. A pod can be about any subject.
+
 <!-- BEGIN:convex-agent-rules -->
 
 ## This is NOT the Convex you know

@@ -1,0 +1,82 @@
+<!-- `screen` keeps white as it is, and turns black into the colour of the page -->
+<p class="relative isolate mix-blend-screen w-fit self-start justify-self-center landscape:justify-self-start font-heading text-lg font-bold">
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 120 56"
+    class="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-14 w-30 max-w-none -translate-1/2"
+  >
+    <!-- Goo: the blur makes the circles' edges overlap, and the matrix makes them sharp again as one shape -->
+    <filter id="goo" filterUnits="userSpaceOnUse" x="0" y="0" width="120" height="56" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="5"></feGaussianBlur>
+      <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9"></feColorMatrix>
+    </filter>
+    <g filter="url(#goo)">
+      <circle class="left" cx="60" cy="28" r="20"></circle>
+      <circle class="right" cx="60" cy="28" r="16"></circle>
+    </g>
+  </svg>
+  <!-- Black over the white circles, white outside them -->
+  <span class="text-white mix-blend-difference">Juntô</span>
+</p>
+
+<style>
+  /* Without animation, the circles stay joined */
+  circle {
+    fill: white;
+    transform: translateX(var(--joined));
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .left {
+    --joined: -12px;
+    --stretched: -18.5px;
+    --apart: -22px;
+  }
+
+  .right {
+    --joined: 16px;
+    --stretched: 22.5px;
+    --apart: 26px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    circle {
+      animation: goo 8s infinite;
+    }
+  }
+
+  /* Each easing applies from its keyframe to the next one */
+  @keyframes goo {
+    /* Reach: the circles stretch towards each other until they touch */
+    0%,
+    5% {
+      transform: translateX(var(--apart));
+      animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.5);
+    }
+
+    /* Pull together: the goo resists at first, then gives in and they squeeze into one */
+    12% {
+      transform: translateX(var(--stretched)) scale(1.12, 0.92);
+      animation-timing-function: cubic-bezier(0.75, 0, 0.3, 1.25);
+    }
+
+    /* Pull apart: the goo resists more the further it stretches */
+    43%,
+    55% {
+      transform: translateX(var(--joined));
+      animation-timing-function: cubic-bezier(0.35, 0, 0.35, 1);
+    }
+
+    /* Snap: the neck breaks, and the circles spring back to round */
+    85% {
+      transform: translateX(var(--stretched)) scale(1.12, 0.92);
+      animation-timing-function: cubic-bezier(0.2, 2.4, 0.4, 1);
+    }
+
+    93%,
+    100% {
+      transform: translateX(var(--apart));
+    }
+  }
+</style>

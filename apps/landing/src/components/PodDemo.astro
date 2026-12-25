@@ -1,0 +1,51 @@
+---
+import { INITIAL_PODS, pods } from '../data/pods'
+import PodItem from './PodItem.astro'
+
+interface Props {
+  class?: string
+}
+
+const { class: className } = Astro.props
+---
+
+<section aria-label="Try creating a pod" class:list={['flex min-h-0 flex-col', className]}>
+  <!--
+    The newest pod is at the bottom, next to the button. Older ones move up and out of view.
+    contain-size: the list fills the height it gets, and never makes the page taller
+  -->
+  <div class="flex contain-size min-h-0 flex-1 flex-col justify-end overflow-hidden px-px pb-px">
+    <ul id="pods" class="grid shrink-0 grid-cols-1 gap-3">
+      {pods.map((pod, i) => <PodItem pod={pod} hue={(40 + i * 137) % 360} hidden={i >= INITIAL_PODS} />)}
+    </ul>
+  </div>
+  <button
+    id="create-pod"
+    type="button"
+    class="mt-4 h-12 shrink-0 cursor-pointer rounded-md border-2 border-white px-5 font-medium outline-none hover:bg-white/15 focus-visible:ring-3 focus-visible:ring-white/60 active:translate-y-px"
+  >
+    Create a pod
+  </button>
+  <p id="pod-status" role="status" class="sr-only"></p>
+</section>
+
+<script>
+  const list = document.querySelector<HTMLUListElement>('#pods')!
+  const status = document.querySelector('#pod-status')!
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+
+  document.querySelector('#create-pod')!.addEventListener('click', () => {
+    // Once every pod is in the list, the oldest one is used again
+    const pod = list.querySelector<HTMLLIElement>('li[hidden]') ?? (list.firstElementChild as HTMLLIElement)
+    pod.hidden = false
+    pod.dataset.created = ''
+    list.append(pod)
+    status.textContent = `Created ${pod.dataset.title}`
+
+    if (reducedMotion.matches) return
+    const timing = { duration: 350, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+    const distance = pod.offsetHeight + parseFloat(getComputedStyle(list).rowGap)
+    list.animate({ transform: [`translateY(${distance}px)`, 'none'] }, timing)
+    pod.animate({ opacity: [0, 1] }, timing)
+  })
+</script>

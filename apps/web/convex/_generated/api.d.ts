@@ -9,7 +9,26 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as crons from "../crons.js";
+import type * as dictionary from "../dictionary.js";
+import type * as dictionaryRules from "../dictionaryRules.js";
+import type * as friends from "../friends.js";
 import type * as http from "../http.js";
+import type * as images from "../images.js";
+import type * as markdown from "../markdown.js";
+import type * as notifications from "../notifications.js";
+import type * as notify from "../notify.js";
+import type * as podInvites from "../podInvites.js";
+import type * as podPresence from "../podPresence.js";
+import type * as podRules from "../podRules.js";
+import type * as podSearch from "../podSearch.js";
+import type * as podSettings from "../podSettings.js";
+import type * as pods from "../pods.js";
+import type * as posts from "../posts.js";
+import type * as profileRules from "../profileRules.js";
+import type * as profiles from "../profiles.js";
+import type * as searchText from "../searchText.js";
+import type * as userSettings from "../userSettings.js";
 
 import type {
   ApiFromModules,
@@ -19,7 +38,26 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  crons: typeof crons;
+  dictionary: typeof dictionary;
+  dictionaryRules: typeof dictionaryRules;
+  friends: typeof friends;
   http: typeof http;
+  images: typeof images;
+  markdown: typeof markdown;
+  notifications: typeof notifications;
+  notify: typeof notify;
+  podInvites: typeof podInvites;
+  podPresence: typeof podPresence;
+  podRules: typeof podRules;
+  podSearch: typeof podSearch;
+  podSettings: typeof podSettings;
+  pods: typeof pods;
+  posts: typeof posts;
+  profileRules: typeof profileRules;
+  profiles: typeof profiles;
+  searchText: typeof searchText;
+  userSettings: typeof userSettings;
 }>;
 
 /**
@@ -50,4 +88,5 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   betterAuth: import("@convex-dev/better-auth/_generated/component.js").ComponentApi<"betterAuth">;
+  presence: import("@convex-dev/presence/_generated/component.js").ComponentApi<"presence">;
 };

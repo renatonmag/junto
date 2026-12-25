@@ -1,0 +1,17 @@
+<!-- 3D toys behind the page. Without WebGL or JavaScript, the page keeps its plain background -->
+<canvas
+  id="background"
+  aria-hidden="true"
+  class="pointer-events-none fixed inset-0 -z-10 size-full opacity-0 transition-opacity duration-700"></canvas>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>('#background')!
+
+  // Three.js is large, so it loads on its own, after the page
+  import('../scripts/background')
+    .then(async ({ renderBackground }) => {
+      await renderBackground(canvas)
+      canvas.classList.remove('opacity-0')
+    })
+    .catch((error) => console.warn('Could not draw the 3D background', error))
+</script>

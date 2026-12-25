@@ -1,7 +1,10 @@
 # Junto
 
-pnpm monorepo. Only the web app exists so far; an Astro landing page and a
-React Native app are planned, and will also live under `apps/`.
+Junto is a social network where like-minded people create and join groups,
+called **pods**. A pod can be about any subject.
+
+pnpm monorepo with the web app and an Astro landing page. A React Native app is
+planned, and will also live under `apps/`.
 
 ## Tech stack
 
@@ -13,7 +16,10 @@ React Native app are planned, and will also live under `apps/`.
   - shadcn-vue on Reka UI: Vega style, "mist" base colour, Lucide icons (`components.json`)
   - Fonts: Inter for text, Raleway for headings (`font-heading`)
   - Convex through `nuxt-convex`, for the database and backend functions (`convex/`)
-  - Better Auth (email and password), running inside Convex as the `@convex-dev/better-auth` component
+  - Better Auth (email and password, Google), running inside Convex as the `@convex-dev/better-auth` component
+- **Landing page (`apps/landing`, `@junto/landing`):**
+  - Astro 7, static output, TypeScript 6
+  - Tailwind CSS 4 through `@tailwindcss/vite`. The theme in `src/styles/global.css` copies the web app's dark colours and fonts; keep them in sync
 
 ## Convex and auth
 
@@ -22,7 +28,7 @@ React Native app are planned, and will also live under `apps/`.
 - `apps/web/server/auth.config.ts` is unused, but `@nuxtjs/better-auth` recreates it if deleted. Don't configure auth there.
 - In pages, use `useSignIn`, `useSignUp`, `useSignOut` and `useConvexQuery`, and import `api` from `#convex/api`.
 - In Convex functions, take the user from `ctx.auth.getUserIdentity()`, never from an argument. Public functions can be called by anyone, so check auth in each one.
-- `BETTER_AUTH_SECRET` and `SITE_URL` are set on the Convex deployment (`convex env set`), not in Nuxt's `.env`.
+- `BETTER_AUTH_SECRET`, `SITE_URL`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set on the Convex deployment (`convex env set`), not in Nuxt's `.env`.
 - `convex/_generated` is committed. `dev:convex` regenerates it; don't edit it by hand.
 
 ## Commands
@@ -31,13 +37,14 @@ Run from the repo root. Use pnpm, not npm: npm fails here on the Node version ch
 
 ```bash
 pnpm dev:web      # dev server on http://localhost:3000
+pnpm dev:landing  # landing page on http://localhost:4321
 pnpm build
 pnpm typecheck
 pnpm --filter @junto/web exec shadcn-vue add <component>
 pnpm --filter @junto/web dev:convex   # push functions and regenerate types; run next to dev:web
 ```
 
-## Dev server: port 3000 only
+## Web app dev server: port 3000 only
 
 Never start the web app's dev server on any port other than 3000.
 
