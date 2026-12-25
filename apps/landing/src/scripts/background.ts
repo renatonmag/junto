@@ -23,6 +23,8 @@ interface Placement {
   // Share of the shorter side of the screen
   size: number
   rotation: [number, number, number]
+  // Pixels to move up on screens at least 900px high. Shorter ones have less room, down to none at 650px
+  raise?: number
 }
 
 type ModelName = 'telescope' | 'skateboard' | 'd20' | 'book'
@@ -35,7 +37,7 @@ const BOOK_ROTATION: Placement['rotation'] = [0.4, -0.55, 0.2]
 
 // Hero and pods side by side: above and below them
 const LANDSCAPE: Layout = {
-  telescope: { x: 0.445, y: 0.8, size: 0.32, rotation: TELESCOPE_ROTATION },
+  telescope: { x: 0.11, y: 0.88, size: 0.185, rotation: TELESCOPE_ROTATION, raise: 50 },
   skateboard: { x: 0.37, y: 0.12, size: 0.37, rotation: SKATEBOARD_ROTATION },
   d20: { x: 0.945, y: 0.11, size: 0.155, rotation: D20_ROTATION },
   book: { x: 0.77, y: 0.895, size: 0.165, rotation: BOOK_ROTATION }
@@ -60,8 +62,9 @@ const PHONE: Layout = {
 // Hero and pods stacked, on a tablet: there is also room between them
 const TABLET: Layout = {
   ...PHONE,
+  telescope: { x: 0.24, y: 0.42, size: 0.31, rotation: TELESCOPE_ROTATION },
   d20: { x: 0.92, y: 0.047, size: 0.11, rotation: D20_ROTATION },
-  book: { x: 0.3, y: 0.42, size: 0.22, rotation: BOOK_ROTATION }
+  book: { x: 0.82, y: 0.39, size: 0.22, rotation: BOOK_ROTATION }
 }
 
 // The movement is slow, so drawing more often would only use more battery
@@ -139,8 +142,11 @@ export async function renderBackground(canvas: HTMLCanvasElement) {
     for (const name of names) models[name].object.scale.setScalar(current[name].size * shortSide)
   }
 
-  function place(object: Group, { x, y, rotation }: Placement, time: number) {
-    object.position.set((x - 0.5) * VIEW_HEIGHT * camera.aspect, (0.5 - y) * VIEW_HEIGHT + Math.sin(time * 0.7) * 0.08, 0)
+  function place(object: Group, { x, y, rotation, raise = 0 }: Placement, time: number) {
+    const height = canvas.clientHeight
+    const room = Math.min(Math.max((height - 650) / 250, 0), 1)
+    const top = y - (raise * room) / height
+    object.position.set((x - 0.5) * VIEW_HEIGHT * camera.aspect, (0.5 - top) * VIEW_HEIGHT + Math.sin(time * 0.7) * 0.08, 0)
     object.rotation.set(
       rotation[0] + Math.sin(time * 0.4) * 0.06,
       rotation[1] + Math.sin(time * 0.3) * 0.25,
@@ -152,7 +158,7 @@ export async function renderBackground(canvas: HTMLCanvasElement) {
   function render(time: number) {
     names.forEach((name, i) => {
       // Each model is at a different point of the movement
-      place(models[name].object, current[name], time + i * 3)
+      place(models[name].object, current[name], models[name].still ? 0 : time + i * 3)
       models[name].animate?.(time)
     })
     renderer.render(scene, camera)

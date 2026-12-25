@@ -69,6 +69,8 @@ function rod(from: Vector3, to: Vector3, radius: number, material: MeshPhysicalM
 
 export interface Model {
   object: Group
+  /** Doesn't float or turn */
+  still?: boolean
   /** Moves the parts of the model, `time` in seconds */
   animate?: (time: number) => void
 }
@@ -130,7 +132,7 @@ function deck(radius: number, thickness: number, y: number) {
 
 export function createSkateboard(): Model {
   const object = new Group()
-  object.add(part(deck(0.155, 0.04, 0), navy), part(deck(0.14, 0.02, 0.019), mint))
+  object.add(part(deck(0.155, 0.04, 0), navy), part(deck(0.14, 0.02, 0.019), navy))
 
   for (const x of [-0.27, 0.27]) {
     object.add(
@@ -144,7 +146,7 @@ export function createSkateboard(): Model {
       object.add(wheel, hub)
     }
   }
-  return { object }
+  return { object, still: true }
 }
 
 export const NUMBER_FONT = '700 84px Inter'
@@ -257,12 +259,8 @@ export function createBook(): Model {
     part(box(0.68, 0.94, 0.045, 0.02), yellow, 0.02, 0, 0.108),
     part(box(0.68, 0.94, 0.045, 0.02), yellow, 0.02, 0, -0.108),
     part(box(0.62, 0.86, 0.18, 0.01), cream, 0.01),
-    // The title
-    part(box(0.42, 0.24, 0.02, 0.009), cream, 0.05, 0.17, 0.13),
-    part(box(0.28, 0.035, 0.012, 0.005), navy, 0.05, 0.205, 0.141),
-    part(box(0.18, 0.035, 0.012, 0.005), navy, 0.05, 0.135, 0.141),
-    // The ribbon
-    part(box(0.075, 0.3, 0.016, 0.007), mint, 0.14, -0.45, 0.02)
+    // The bookmark, which sticks out of the top
+    part(box(0.075, 0.3, 0.016, 0.007), mint, 0.14, 0.45, 0.02)
   )
   // Sheets that stick out a little draw lines on the sides of the pages
   for (const z of [-0.06, -0.03, 0, 0.03, 0.06]) object.add(part(box(0.626, 0.866, 0.008, 0.003), paper, 0.01, 0, z))
