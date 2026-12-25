@@ -31,7 +31,7 @@ function closeLinkedPost() {
 
 <template>
   <!-- On small screens the card goes above the rest -->
-  <div v-if="pod?.joined" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
+  <div v-if="pod?.joined" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19.5rem]">
     <div class="grid min-w-0 gap-6">
       <PodWriteBar :pod-id="podId" :pod-title="pod.title" />
       <PodPosts :pod-id="podId" :pod-title="pod.title" />

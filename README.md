@@ -56,6 +56,20 @@ Nuxt needs Node 24.15 or newer on the 24.x line. pnpm downloads a matching
 version into the project (`devEngines.runtime` in `package.json`), so scripts
 run through pnpm work whatever Node is installed globally.
 
+## Deploying the web app
+
+Merging to `main` deploys it: `.github/workflows/deploy-web.yml` checks the
+types, builds with the production URLs, pushes the Convex functions and uploads
+the Worker to Cloudflare. If a step fails, the ones after it don't run.
+
+It needs three repository secrets (Settings → Secrets and variables → Actions):
+
+- `CONVEX_DEPLOY_KEY`: a production deploy key, from the production deployment's settings in the Convex dashboard
+- `CLOUDFLARE_API_TOKEN`: a token made from Cloudflare's "Edit Cloudflare Workers" template
+- `CLOUDFLARE_ACCOUNT_ID`: shown by `pnpm --filter @junto/web exec wrangler whoami`
+
+The landing page isn't part of it: `pnpm --filter @junto/landing release`.
+
 ## After deploying to production
 
 Run these once, after the functions are deployed. Running them again does no

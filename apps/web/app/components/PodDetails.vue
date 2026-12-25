@@ -17,7 +17,7 @@ defineProps<{
 
 <template>
   <article class="grid gap-6">
-    <img v-if="pod.image" :src="pod.image" alt="" class="h-56 w-full rounded-md object-cover">
+    <img v-if="pod.image" :src="pod.image" alt="" class="aspect-video w-full rounded-md object-cover">
     <header class="grid min-w-0 gap-3">
       <h1 class="font-heading text-4xl font-semibold wrap-break-word">
         {{ pod.title }}

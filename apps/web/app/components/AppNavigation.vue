@@ -19,7 +19,6 @@ const links = [
 ]
 
 const route = useRoute()
-const inPods = computed(() => /^\/pods(\/|$)/.test(route.path))
 const creatingPod = computed(() => /^\/pods\/create(\/|$)/.test(route.path))
 const showDrafts = computed(() => creatingPod.value || route.path === '/pods/drafts')
 
@@ -28,9 +27,9 @@ const linkClass = 'flex items-center gap-2 rounded-md px-2 py-2 md:py-1 text-sm 
 
 <template>
   <nav aria-label="Main" class="flex flex-col gap-4">
-    <!-- The current section's actions. In the sidebar, the space for two is kept when empty, so the links don't move -->
-    <div class="flex flex-col gap-1 empty:hidden md:h-15 md:empty:block">
-      <NuxtLink v-if="inPods" to="/pods/create" :class="[linkClass, creatingPod && 'bg-foreground/10']" @click="emit('navigate')">
+    <!-- In the sidebar, the space for Drafts is kept when it's hidden, so the links don't move -->
+    <div class="flex flex-col gap-1 md:h-15">
+      <NuxtLink to="/pods/create" :class="[linkClass, creatingPod && 'bg-foreground/10']" @click="emit('navigate')">
         <PlusIcon class="size-4 shrink-0" />
         Create Pod
       </NuxtLink>

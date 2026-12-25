@@ -4,7 +4,7 @@ import { api } from '#convex/api'
 import { Spinner } from '@/components/ui/spinner'
 
 // Starts a draft and continues on its own page, /pods/create/<podId>
-definePageMeta({ layout: 'app', auth: 'user' })
+definePageMeta({ layout: { name: 'app', props: { wide: true } }, auth: 'user' })
 useHead({ title: 'Create Pod · Junto' })
 
 const { isAuthenticated } = useConvexAuth()

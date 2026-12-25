@@ -28,6 +28,19 @@ export default defineNuxtConfig({
   css: ['~/assets/css/tailwind.css'],
   // shadcn-vue puts an index.ts next to each component; only scan .vue files
   components: [{ path: '~/components', extensions: ['vue'] }],
+  nitro: {
+    preset: 'cloudflare_module',
+    cloudflare: {
+      // Writes the Wrangler config into .output, where `wrangler deploy` finds it
+      deployConfig: true,
+      nodeCompat: true,
+      wrangler: {
+        name: 'junto-web',
+        compatibility_date: '2026-12-24',
+        compatibility_flags: ['nodejs_compat']
+      }
+    }
+  },
   vite: {
     plugins: [tailwindcss()]
   }
