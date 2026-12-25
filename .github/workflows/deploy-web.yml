@@ -1,0 +1,51 @@
+name: Deploy web app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, and never stop one halfway: Convex and the Worker would differ
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Takes the pnpm version from package.json; pnpm downloads Node itself
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter @junto/web typecheck
+
+      # Before anything is deployed, so a broken build changes nothing
+      - name: Build
+        run: pnpm --filter @junto/web build
+        env:
+          CONVEX_URL: https://sensible-lobster-621.convex.cloud
+          CONVEX_SITE_URL: https://sensible-lobster-621.convex.site
+          NUXT_PUBLIC_SITE_URL: https://junto-web.junto-social.workers.dev
+
+      # Before the Worker, so the new pages find the functions they call
+      - name: Deploy the Convex functions
+        run: pnpm --filter @junto/web exec convex deploy --yes
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+
+      - name: Deploy the Worker
+        run: pnpm --filter @junto/web exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
