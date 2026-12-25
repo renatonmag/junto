@@ -2,10 +2,12 @@
   "name": "@junto/landing",
   "type": "module",
   "private": true,
+  "packageManager": "pnpm@10.26.0",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "release": "PUBLIC_APP_URL=https://junto-web.junto-social.workers.dev astro build && wrangler deploy",
     "typecheck": "astro check"
   },
   "dependencies": {
@@ -17,6 +19,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/three": "^0.188.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "wrangler": "^4.177.0"
   }
 }

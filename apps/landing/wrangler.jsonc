@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "junto-landing",
+  "compatibility_date": "2026-12-24",
+  // Only static files, so there is no Worker script
+  "assets": { "directory": "./dist" }
+}
