@@ -58,6 +58,15 @@ const { loggedIn } = useUserSession()
         </Button>
       </div>
     </section>
+    <section class="grid gap-2">
+      <h2 class="font-heading text-lg font-semibold">
+        Contact
+      </h2>
+      <p>
+        Questions about your data? Write to
+        <a href="mailto:magrenato9@gmail.com" class="underline underline-offset-4">magrenato9@gmail.com</a>.
+      </p>
+    </section>
     <NuxtLink :to="loggedIn ? '/pods/mine' : '/'" class="justify-self-start underline underline-offset-4">Back to Juntô</NuxtLink>
   </main>
 </template>
