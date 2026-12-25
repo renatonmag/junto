@@ -1,5 +1,6 @@
 ---
 import { PUBLIC_APP_URL } from 'astro:env/client'
+import Background from '../components/Background.astro'
 import Logo from '../components/Logo.astro'
 import PodDemo from '../components/PodDemo.astro'
 import Layout from '../layouts/Layout.astro'
@@ -9,6 +10,7 @@ const description =
 ---
 
 <Layout title="Juntô" description={description}>
+  <Background />
   <!--
     One screen, without scrolling: the pod list takes whatever height is left.
     Side by side, the demo ends on the same row as the hero, so that their buttons line up
@@ -21,14 +23,16 @@ const description =
       <h1 class="font-heading text-[clamp(2.25rem,min(6.5vw,14vh),5.5rem)] leading-none font-semibold text-balance">
         Come make friends
       </h1>
-      <p class="mt-4 max-w-md text-muted-foreground lg:mt-6 lg:text-lg">{description}</p>
+      <p class="mt-4 max-w-md font-medium lg:mt-6 lg:text-lg">{description}</p>
       <a
+        id="create-account"
         href={new URL('/signup', PUBLIC_APP_URL).href}
-        class="mt-5 inline-flex h-12 items-center rounded-md bg-primary px-5 font-medium text-primary-foreground outline-none hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px lg:mt-8"
+        class="mt-5 inline-flex h-12 items-center rounded-md border-2 border-white px-5 font-medium outline-none hover:bg-white/15 focus-visible:ring-3 focus-visible:ring-white/60 active:translate-y-px lg:mt-8"
       >
         Create an account
       </a>
     </div>
-    <PodDemo class="landscape:col-start-2 landscape:row-span-2 landscape:row-start-1" />
+    <!-- The negative margin cancels the page's top padding, so that the pods run off the top of the screen -->
+    <PodDemo class="landscape:-mt-6 landscape:col-start-2 landscape:row-span-2 landscape:row-start-1" />
   </main>
 </Layout>

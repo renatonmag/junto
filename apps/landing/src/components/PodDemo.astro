@@ -10,8 +10,11 @@ const { class: className } = Astro.props
 ---
 
 <section aria-label="Try creating a pod" class:list={['flex min-h-0 flex-col', className]}>
-  <!-- The newest pod is at the bottom, next to the button. Older ones move up and out of view -->
-  <div class="pod-window flex contain-size min-h-0 flex-1 flex-col justify-end overflow-hidden px-px pb-px">
+  <!--
+    The newest pod is at the bottom, next to the button. Older ones move up and out of view.
+    contain-size: the list fills the height it gets, and never makes the page taller
+  -->
+  <div class="flex contain-size min-h-0 flex-1 flex-col justify-end overflow-hidden px-px pb-px">
     <ul id="pods" class="grid shrink-0 grid-cols-1 gap-3">
       {pods.map((pod, i) => <PodItem pod={pod} hue={(40 + i * 137) % 360} hidden={i >= INITIAL_PODS} />)}
     </ul>
@@ -19,19 +22,12 @@ const { class: className } = Astro.props
   <button
     id="create-pod"
     type="button"
-    class="mt-4 h-12 shrink-0 cursor-pointer rounded-md border border-input bg-input/30 px-5 font-medium outline-none hover:bg-input/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px"
+    class="mt-4 h-12 shrink-0 cursor-pointer rounded-md border-2 border-white px-5 font-medium outline-none hover:bg-white/15 focus-visible:ring-3 focus-visible:ring-white/60 active:translate-y-px"
   >
     Create a pod
   </button>
   <p id="pod-status" role="status" class="sr-only"></p>
 </section>
-
-<style>
-  /* contain-size above: the list fills the height it gets, and never makes the page taller */
-  .pod-window {
-    mask-image: linear-gradient(transparent, black 5rem);
-  }
-</style>
 
 <script>
   const list = document.querySelector<HTMLUListElement>('#pods')!
