@@ -60,11 +60,10 @@ const SHORT: Layout = {
   book: { x: 0.54, y: 0.56, size: 0.18, rotation: BOOK_ROTATION }
 }
 
-// Hero and pods stacked, on a phone: next to the logo, at the right of the hero, and behind the button of the pods
+// Hero and pods stacked, on a phone: at the right of the hero, and behind the button of the pods
 const PHONE: Layout = {
   telescope: { x: 0.15, y: 0.94, size: 0.24, rotation: TELESCOPE_ROTATION, levelWith: '#create-pod' },
-  d20: { x: 0.82, y: 0.375, size: 0.22, rotation: D20_ROTATION, levelWith: '#create-account' },
-  book: { x: 0.15, y: 0.045, size: 0.15, rotation: BOOK_ROTATION }
+  d20: { x: 0.82, y: 0.375, size: 0.22, rotation: D20_ROTATION, levelWith: '#create-account' }
 }
 
 // Hero and pods stacked, on a tablet: there is also room between them
