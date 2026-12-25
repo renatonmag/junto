@@ -1,5 +1,6 @@
 ---
 import { PUBLIC_APP_URL } from 'astro:env/client'
+import Background from '../components/Background.astro'
 import Logo from '../components/Logo.astro'
 import PodDemo from '../components/PodDemo.astro'
 import Layout from '../layouts/Layout.astro'
@@ -9,6 +10,7 @@ const description =
 ---
 
 <Layout title="Juntô" description={description}>
+  <Background />
   <!--
     One screen, without scrolling: the pod list takes whatever height is left.
     Side by side, the demo ends on the same row as the hero, so that their buttons line up
