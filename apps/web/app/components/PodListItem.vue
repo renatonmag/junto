@@ -18,8 +18,8 @@ defineProps<{
   <!-- On small screens the image goes above the text, which wouldn't fit next to it -->
   <li class="relative flex min-w-0 flex-col gap-3 sm:flex-row sm:gap-4">
     <!-- The title next to it says what this is -->
-    <img v-if="image" :src="image" alt="" loading="lazy" class="h-32 w-48 shrink-0 rounded-md object-cover">
-    <div v-else class="flex h-32 w-48 shrink-0 items-center justify-center rounded-md bg-muted/50 text-muted-foreground dark:bg-input/30">
+    <img v-if="image" :src="image" alt="" loading="lazy" class="aspect-video w-full shrink-0 rounded-md object-cover sm:h-32 sm:w-48">
+    <div v-else class="flex aspect-video w-full shrink-0 items-center justify-center rounded-md bg-muted/50 text-muted-foreground sm:h-32 sm:w-48 dark:bg-input/30">
       <ImageIcon class="size-8" />
     </div>
     <div class="min-w-0 flex-1">
