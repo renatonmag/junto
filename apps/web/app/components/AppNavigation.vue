@@ -1,0 +1,53 @@
+<script setup lang="ts">
+import { BellIcon, CompassIcon, FilePenLineIcon, HeartHandshakeIcon, PlusIcon, UsersIcon } from '@lucide/vue'
+
+defineProps<{
+  // Friend requests that wait for an answer
+  requests?: string | null
+  // Notifications that the user hasn't seen
+  unseen?: string | null
+}>()
+
+// A link was followed, even if it leads to the current page
+const emit = defineEmits<{ navigate: [] }>()
+
+const links = [
+  { label: 'Discover pods', to: '/pods', icon: CompassIcon },
+  { label: 'My pods', to: '/pods/mine', icon: UsersIcon },
+  { label: 'Friends', to: '/friends', icon: HeartHandshakeIcon },
+  { label: 'Notifications', to: '/notifications', icon: BellIcon }
+]
+
+const route = useRoute()
+const inPods = computed(() => /^\/pods(\/|$)/.test(route.path))
+const creatingPod = computed(() => /^\/pods\/create(\/|$)/.test(route.path))
+const showDrafts = computed(() => creatingPod.value || route.path === '/pods/drafts')
+
+const linkClass = 'flex items-center gap-2 rounded-md px-2 py-2 md:py-1 text-sm font-semibold whitespace-nowrap outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-sidebar-ring/50'
+</script>
+
+<template>
+  <nav aria-label="Main" class="flex flex-col gap-4">
+    <!-- The current section's actions. In the sidebar, the space for two is kept when empty, so the links don't move -->
+    <div class="flex flex-col gap-1 empty:hidden md:h-15 md:empty:block">
+      <NuxtLink v-if="inPods" to="/pods/create" :class="[linkClass, creatingPod && 'bg-foreground/10']" @click="emit('navigate')">
+        <PlusIcon class="size-4 shrink-0" />
+        Create Pod
+      </NuxtLink>
+      <NuxtLink v-if="showDrafts" to="/pods/drafts" :class="linkClass" active-class="bg-foreground/10" @click="emit('navigate')">
+        <FilePenLineIcon class="size-4 shrink-0" />
+        Drafts
+      </NuxtLink>
+    </div>
+    <ul class="flex flex-col gap-1">
+      <li v-for="link in links" :key="link.to">
+        <NuxtLink :to="link.to" :class="linkClass" active-class="bg-foreground/10" @click="emit('navigate')">
+          <component :is="link.icon" class="size-4 shrink-0" />
+          {{ link.label }}
+          <NavCount v-if="link.to === '/friends'" :count="requests" singular="request" plural="requests" />
+          <NavCount v-else-if="link.to === '/notifications'" :count="unseen" singular="unseen" plural="unseen" />
+        </NuxtLink>
+      </li>
+    </ul>
+  </nav>
+</template>

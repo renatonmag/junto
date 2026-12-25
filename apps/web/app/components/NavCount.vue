@@ -1,16 +1,17 @@
 <script setup lang="ts">
-// How many things are new in a section of the sidebar. The link it's in has to be `relative`
+// How many things are new in a section of the app
 defineProps<{
   // Such as "3" or "99+". Undefined while loading
   count?: string | null
   singular: string
   plural: string
+  // Sits on the corner of an icon, whose link or button has to be `relative`
+  corner?: boolean
 }>()
 </script>
 
 <template>
-  <!-- On phones it sits on the link's corner, as the bar has no room for it -->
-  <span v-if="count && count !== '0'" class="rounded-full bg-primary px-1.5 text-xs leading-5 max-sm:absolute max-sm:-top-2.5 max-sm:-right-2 max-sm:leading-4 text-primary-foreground tabular-nums">
+  <span v-if="count && count !== '0'" class="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums" :class="corner ? 'absolute -top-1 -right-1 leading-4' : 'leading-5'">
     {{ count }}
     <span class="sr-only">{{ count === '1' ? singular : plural }}</span>
   </span>
