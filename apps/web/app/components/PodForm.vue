@@ -84,75 +84,78 @@ function submit() {
 </script>
 
 <template>
+  <!-- The same columns as on the pod's page, so the image is as big as in its card. On smaller screens it goes above, as there -->
   <!-- inert: a change made while submitting could no longer be saved -->
-  <FieldGroup :inert="submitting">
-    <PodImageUpload v-model="form.image" v-model:uploading="imageUploading" :pod-id="podId" />
-    <Field :data-invalid="titleMissing">
-      <input
-        ref="titleInput"
-        v-model="form.title"
-        name="title"
-        maxlength="100"
-        autocomplete="off"
-        required
-        aria-label="Pod title"
-        :placeholder="DEFAULT_POD_TITLE"
-        :aria-invalid="titleMissing"
-        :aria-describedby="titleMissing ? 'title-error' : undefined"
-        class="w-full bg-transparent font-heading text-4xl font-semibold text-foreground outline-none placeholder:text-muted-foreground"
-        @focus="selectDefaultTitle"
-      >
-      <FieldError v-if="titleMissing" id="title-error">
-        Give your pod a name.
-      </FieldError>
-    </Field>
-    <Field>
-      <MarkdownEditor ref="descriptionEditor" v-model="form.description" label="Description" placeholder="Write your description here" :pod-id="podId" />
-      <FieldError v-if="descriptionMissing">
-        Give your pod a description.
-      </FieldError>
-    </Field>
-    <PodTagsInput ref="tagsInput" v-model="form.tags" :missing="tagsMissing" />
-    <Field :data-invalid="maxParticipantsInvalid">
-      <FieldLabel for="max-participants">
-        Maximum participants
-      </FieldLabel>
-      <div class="flex items-center gap-2">
-        <Input
-          id="max-participants"
-          ref="maxParticipantsInput"
-          v-model="maxParticipants"
-          type="number"
-          inputmode="numeric"
-          :min="MIN_MAX_PARTICIPANTS"
-          :max="MAX_MAX_PARTICIPANTS"
+  <div :inert="submitting" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19.5rem]">
+    <PodImageUpload v-model="form.image" v-model:uploading="imageUploading" :pod-id="podId" class="min-w-0 lg:order-last" />
+    <FieldGroup class="min-w-0">
+      <Field :data-invalid="titleMissing">
+        <input
+          ref="titleInput"
+          v-model="form.title"
+          name="title"
+          maxlength="100"
+          autocomplete="off"
           required
-          :aria-invalid="maxParticipantsInvalid"
-          :aria-describedby="maxParticipantsInvalid ? 'max-participants-error' : largePodWarning ? 'max-participants-warning' : undefined"
-          class="max-w-24"
-          @change="maxParticipantsInvalid = !maxParticipantsValid"
-        />
-        <Button v-if="largePodWarning" type="button" variant="outline" @click="confirmLargePod">
-          I'm sure
+          aria-label="Pod title"
+          :placeholder="DEFAULT_POD_TITLE"
+          :aria-invalid="titleMissing"
+          :aria-describedby="titleMissing ? 'title-error' : undefined"
+          class="w-full bg-transparent font-heading text-4xl font-semibold text-foreground outline-none placeholder:text-muted-foreground"
+          @focus="selectDefaultTitle"
+        >
+        <FieldError v-if="titleMissing" id="title-error">
+          Give your pod a name.
+        </FieldError>
+      </Field>
+      <Field>
+        <MarkdownEditor ref="descriptionEditor" v-model="form.description" label="Description" placeholder="Write your description here" :pod-id="podId" />
+        <FieldError v-if="descriptionMissing">
+          Give your pod a description.
+        </FieldError>
+      </Field>
+      <PodTagsInput ref="tagsInput" v-model="form.tags" :missing="tagsMissing" />
+      <Field :data-invalid="maxParticipantsInvalid">
+        <FieldLabel for="max-participants">
+          Maximum participants
+        </FieldLabel>
+        <div class="flex items-center gap-2">
+          <Input
+            id="max-participants"
+            ref="maxParticipantsInput"
+            v-model="maxParticipants"
+            type="number"
+            inputmode="numeric"
+            :min="MIN_MAX_PARTICIPANTS"
+            :max="MAX_MAX_PARTICIPANTS"
+            required
+            :aria-invalid="maxParticipantsInvalid"
+            :aria-describedby="maxParticipantsInvalid ? 'max-participants-error' : largePodWarning ? 'max-participants-warning' : undefined"
+            class="max-w-24"
+            @change="maxParticipantsInvalid = !maxParticipantsValid"
+          />
+          <Button v-if="largePodWarning" type="button" variant="outline" @click="confirmLargePod">
+            I'm sure
+          </Button>
+        </div>
+        <FieldDescription v-if="largePodWarning" id="max-participants-warning" role="alert" class="flex items-start gap-2">
+          <TriangleAlertIcon aria-hidden="true" class="mt-0.5 size-4 shrink-0" />
+          We recommend groups of at most five people. You can change this later.
+        </FieldDescription>
+        <FieldError v-if="maxParticipantsInvalid" id="max-participants-error">
+          Enter a whole number from {{ MIN_MAX_PARTICIPANTS }} to {{ MAX_MAX_PARTICIPANTS }}.
+        </FieldError>
+      </Field>
+      <slot name="alert" />
+      <div class="flex items-center justify-end gap-4">
+        <p role="status" class="text-sm text-muted-foreground">
+          <slot name="status" />
+        </p>
+        <Button type="button" :disabled="imageUploading" @click="submit">
+          <Spinner v-if="submitting" />
+          Submit
         </Button>
       </div>
-      <FieldDescription v-if="largePodWarning" id="max-participants-warning" role="alert" class="flex items-start gap-2">
-        <TriangleAlertIcon aria-hidden="true" class="mt-0.5 size-4 shrink-0" />
-        We recommend groups of at most five people. You can change this later.
-      </FieldDescription>
-      <FieldError v-if="maxParticipantsInvalid" id="max-participants-error">
-        Enter a whole number from {{ MIN_MAX_PARTICIPANTS }} to {{ MAX_MAX_PARTICIPANTS }}.
-      </FieldError>
-    </Field>
-    <slot name="alert" />
-    <div class="flex items-center justify-end gap-4">
-      <p role="status" class="text-sm text-muted-foreground">
-        <slot name="status" />
-      </p>
-      <Button type="button" :disabled="imageUploading" @click="submit">
-        <Spinner v-if="submitting" />
-        Submit
-      </Button>
-    </div>
-  </FieldGroup>
+    </FieldGroup>
+  </div>
 </template>

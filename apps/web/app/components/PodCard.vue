@@ -19,8 +19,8 @@ const excerpt = computed(() => markdownExcerpt(props.description))
 <template>
   <aside aria-label="About this pod" class="overflow-hidden rounded-xl bg-card text-card-foreground shadow-xs ring-1 ring-foreground/10">
     <!-- The title below says what this is -->
-    <img v-if="image" :src="image" alt="" class="h-36 w-full object-cover">
-    <div v-else class="flex h-36 items-center justify-center bg-muted/50 text-muted-foreground">
+    <img v-if="image" :src="image" alt="" class="aspect-video w-full object-cover">
+    <div v-else class="flex aspect-video items-center justify-center bg-muted/50 text-muted-foreground">
       <ImageIcon class="size-8" />
     </div>
     <div class="grid gap-3 p-4">

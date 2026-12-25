@@ -2,7 +2,7 @@
 import { api } from '#convex/api'
 import { Spinner } from '@/components/ui/spinner'
 
-definePageMeta({ layout: 'app', auth: 'user' })
+definePageMeta({ layout: { name: 'app', props: { wide: true } }, auth: 'user' })
 useHead({ title: 'Create Pod · Junto' })
 
 const podId = String(useRoute().params.podId)

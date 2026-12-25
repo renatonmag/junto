@@ -49,7 +49,7 @@ async function removeImage() {
 <template>
   <div class="grid gap-2">
     <div
-      class="relative h-56 overflow-hidden rounded-md"
+      class="relative aspect-video w-full overflow-hidden rounded-md"
       :class="{ 'ring-2 ring-ring': dragging }"
       @dragover.prevent="dragging = true"
       @dragleave="dragging = false"
