@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { InfoIcon, KeyRoundIcon, LogOutIcon, UserIcon, UserPenIcon } from '@lucide/vue'
+import { InfoIcon, KeyRoundIcon, LogOutIcon, ShieldIcon, UserIcon, UserPenIcon } from '@lucide/vue'
 import { api } from '#convex/api'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
@@ -43,6 +43,12 @@ const editingProfile = ref(false)
         <NuxtLink to="/credits">
           <InfoIcon />
           Credits
+        </NuxtLink>
+      </DropdownMenuItem>
+      <DropdownMenuItem as-child>
+        <NuxtLink to="/privacy">
+          <ShieldIcon />
+          Privacy
         </NuxtLink>
       </DropdownMenuItem>
       <DropdownMenuItem :disabled="status === 'pending'" @select="signOut()">

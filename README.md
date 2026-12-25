@@ -4,7 +4,7 @@ pnpm monorepo.
 
 - `apps/web`: web app (Nuxt)
 - `apps/landing`: landing page (Astro)
-- `packages/*`: shared code, when there is some
+- `packages/analytics`: PostHog setup and privacy rules, used by both
 
 ## Development
 
@@ -69,6 +69,21 @@ It needs three repository secrets (Settings → Secrets and variables → Action
 - `CLOUDFLARE_ACCOUNT_ID`: shown by `pnpm --filter @junto/web exec wrangler whoami`
 
 The landing page isn't part of it: `pnpm --filter @junto/landing release`.
+
+## Analytics
+
+Both apps send events to the same PostHog project, if the visitor accepts in the
+banner. People who decline are counted without cookies, which also needs
+"Enable cookieless tracking" in the project's settings.
+
+Development has no key, so it sends nothing and shows no banner. To try it, set
+these when starting a server: `NUXT_PUBLIC_POSTHOG_KEY` and
+`NUXT_PUBLIC_POSTHOG_HOST` for the web app, `PUBLIC_POSTHOG_KEY` and
+`PUBLIC_POSTHOG_HOST` for the landing page. The production values are in
+`deploy-web.yml` and in the landing page's `release` script.
+
+`packages/analytics` removes invite codes, handles and page titles from every
+event. Keep autocapture off in the web app: it would send the text of posts.
 
 ## After deploying to production
 

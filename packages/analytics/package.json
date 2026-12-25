@@ -1,0 +1,9 @@
+{
+  "name": "@junto/analytics",
+  "type": "module",
+  "private": true,
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "posthog-js": "^1.467.13"
+  }
+}
