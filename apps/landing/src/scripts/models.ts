@@ -71,8 +71,10 @@ export interface Model {
   object: Group
   /** Doesn't float or turn */
   still?: boolean
-  /** Moves the parts of the model, `time` in seconds */
-  animate?: (time: number) => void
+  /** Moves the parts of the model. `time` and `delta`, the time since the last frame, are in seconds */
+  animate?: (time: number, delta: number) => void
+  /** Reacts to a click. With `reducedMotion`, any change happens at once */
+  click?: (reducedMotion: boolean) => void
 }
 
 export function createTelescope(): Model {
@@ -235,34 +237,90 @@ export function createD20(): Model {
   })
 
   die.quaternion.setFromRotationMatrix(facing(values.indexOf(20))).invert()
+  const spinner = new Group()
+  spinner.add(die)
   const object = new Group()
-  object.add(die)
-  return { object }
+  object.add(spinner)
+
+  const axis = new Vector3(0.35, 1, 0.15).normalize()
+  // Turns left to make. They are whole at first, so the die stops where it was, showing the 20
+  let turns = 0
+  return {
+    object,
+    animate: (_time, delta) => {
+      turns = turns < 0.0005 ? 0 : turns * Math.exp(-delta * 1.8)
+      spinner.quaternion.setFromAxisAngle(axis, -turns * Math.PI * 2)
+    },
+    click: (reducedMotion) => {
+      if (!reducedMotion) turns = Math.min(turns + 2, 4)
+    }
+  }
 }
 
-/** A thick closed book, with the spine at the left */
+/** A thick book, with the spine at the left. A click opens it in the middle, and another one closes it */
 export function createBook(): Model {
   const object = new Group()
+  const book = new Group()
+  object.add(book)
   const box = (width: number, height: number, depth: number, radius: number) =>
     new RoundedBoxGeometry(width, height, depth, 5, radius)
 
+  // The origin of each part is where the pages meet the spine, which is what they turn around
+  const hinge = -0.3
   const spine = new Group()
-  spine.position.x = -0.32
+  const front = new Group()
+  const back = new Group()
   spine.scale.x = 0.5
+  for (const group of [front, back]) group.position.x = hinge
+  book.add(spine, front, back)
+
   spine.add(
     part(cylinder(0.13, 0.94, 0.02), yellow),
     part(cylinder(0.138, 0.06, 0.015), navy, 0, 0.3),
     part(cylinder(0.138, 0.06, 0.015), navy, 0, -0.3)
   )
-  object.add(
-    spine,
-    part(box(0.68, 0.94, 0.045, 0.02), yellow, 0.02, 0, 0.108),
-    part(box(0.68, 0.94, 0.045, 0.02), yellow, 0.02, 0, -0.108),
-    part(box(0.62, 0.86, 0.18, 0.01), cream, 0.01),
-    // The bookmark, which sticks out of the top
-    part(box(0.075, 0.3, 0.016, 0.007), mint, 0.14, 0.45, 0.02)
-  )
-  // Sheets that stick out a little draw lines on the sides of the pages
-  for (const z of [-0.06, -0.03, 0, 0.03, 0.06]) object.add(part(box(0.626, 0.866, 0.008, 0.003), paper, 0.01, 0, z))
-  return { object }
+  for (const [half, side] of [[front, 1], [back, -1]] as const) {
+    half.add(
+      part(box(0.68, 0.94, 0.045, 0.02), yellow, 0.32, 0, side * 0.108),
+      part(box(0.62, 0.86, 0.09, 0.01), cream, 0.31, 0, side * 0.045)
+    )
+    // Sheets that stick out a little draw lines on the sides of the pages
+    for (const z of [0.03, 0.06]) half.add(part(box(0.626, 0.866, 0.008, 0.003), paper, 0.31, 0, side * z))
+    // Lines of text, only visible when the book is open
+    for (let i = 0; i < 5; i++) {
+      const width = i === 4 ? 0.26 : 0.42
+      // Both pages start at the left, which is the outer side of the front half
+      const x = side === 1 ? 0.52 - width / 2 : 0.1 + width / 2
+      half.add(part(box(width, 0.03, 0.008, 0.003), paper, x, 0.2 - i * 0.12))
+    }
+  }
+  // The bookmark, which sticks out of the top
+  back.add(part(box(0.075, 0.3, 0.016, 0.007), mint, 0.44, 0.45))
+
+  let open = false
+  // From 0, closed, to 1, open
+  let progress = 0
+
+  return {
+    object,
+    animate: (_time, delta) => {
+      const step = delta / 0.9
+      progress = open ? Math.min(progress + step, 1) : Math.max(progress - step, 0)
+      const amount = progress * progress * (3 - 2 * progress)
+      const angle = amount * 2.8
+
+      front.rotation.y = -angle
+      // The spine turns half as much, and goes behind the pages
+      const distance = 0.02 + amount * 0.08
+      spine.rotation.y = -angle / 2
+      spine.position.set(hinge - Math.cos(angle / 2) * distance, 0, -Math.sin(angle / 2) * distance)
+      // An open book is centred on the spine, and both pages face the front
+      book.position.x = -hinge * amount
+      book.rotation.y = amount * 0.2
+    },
+    click: (reducedMotion) => {
+      open = !open
+      if (reducedMotion) progress = open ? 1 : 0
+    }
+  }
 }
