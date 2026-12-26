@@ -1,13 +1,15 @@
+import type { Doc } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
 import { authComponent } from './auth'
-import { findMute, notifyModerator, notifyPodDeleted } from './notify'
+import { findMute, notifyModerator, notifyPodDeleted, notifyRemoved } from './notify'
 import { presence } from './podPresence'
-import { CLEANUP_BATCH_SIZE, deleteImage, findActivePod, podDetailsValidator, podImages, requireCompleteDetails, requireUserId, saveDetails } from './pods'
+import { canModerate, CLEANUP_BATCH_SIZE, deleteImage, findActivePod, podDetailsValidator, podImages, requireCompleteDetails, requireUserId, saveDetails } from './pods'
 import { requireParticipant } from './posts'
 import { getPublicUser } from './profiles'
+import { isPodFull } from './searchText'
 
 /** An active pod that the user owns, or null when it no longer exists. Throws when it's someone else's. */
 async function findOwnPod(ctx: QueryCtx | MutationCtx, podId: string) {
@@ -36,22 +38,32 @@ export const setNotificationsDisabled = mutation({
   }
 })
 
+/**
+ * Whether the user can remove this member from the pod. Its owner can remove
+ * anyone, and moderators can remove those who aren't moderators.
+ */
+async function canRemove(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>, userId: string, member: Doc<'podMembers'>) {
+  return pod.ownerId === userId || (!member.isModerator && await canModerate(ctx, pod, userId))
+}
+
 /** Everyone in the pod: its owner, and then the members in the order they joined. Only for its participants. */
 export const listParticipants = query({
   args: { podId: v.string() },
   handler: async (ctx, { podId }) => {
-    const { pod } = await requireParticipant(ctx, podId)
+    const { userId: viewerId, pod } = await requireParticipant(ctx, podId)
     // Never many: see MAX_MAX_PARTICIPANTS
     const members = await ctx.db
       .query('podMembers')
       .withIndex('by_pod_and_user', q => q.eq('podId', pod._id))
       .collect()
     members.sort((a, b) => a._creationTime - b._creationTime)
-    const people = await Promise.all([pod.ownerId, ...members.map(({ userId }) => userId)].map(async (userId) => {
-      const user = await getPublicUser(ctx, userId)
-      return user && { ...user, isOwner: userId === pod.ownerId }
+    const owner = await getPublicUser(ctx, pod.ownerId)
+    const people = await Promise.all(members.map(async (member) => {
+      const user = await getPublicUser(ctx, member.userId)
+      return user && { ...user, memberId: member._id, isOwner: false, canRemove: await canRemove(ctx, pod, viewerId, member) }
     }))
-    return people.filter(person => person !== null)
+    // The owner has no podMembers document, and can't be removed
+    return [owner && { ...owner, memberId: null, isOwner: true, canRemove: false }, ...people].filter(person => person !== null)
   }
 })
 
@@ -84,6 +96,26 @@ export const setModerator = mutation({
     if (!pod) throw new ConvexError({ code: 'NOT_FOUND' })
     await ctx.db.patch('podMembers', memberId, { isModerator })
     if (isModerator && !member.isModerator) await notifyModerator(ctx, pod, member.userId)
+  }
+})
+
+/** Takes a member out of the pod. Their posts stay, and they can ask to join again. See canRemove for who can. */
+export const removeMember = mutation({
+  args: { memberId: v.id('podMembers') },
+  handler: async (ctx, { memberId }) => {
+    await requireUserId(ctx)
+    const member = await ctx.db.get('podMembers', memberId)
+    // They may already be removed, for example by another moderator
+    if (!member) return
+    const { userId, pod } = await requireParticipant(ctx, member.podId)
+    if (!await canRemove(ctx, pod, userId, member)) throw new ConvexError({ code: 'FORBIDDEN' })
+    await ctx.db.delete('podMembers', member._id)
+    const participantCount = Math.max((pod.participantCount ?? 1) - 1, 1)
+    await ctx.db.patch('pods', pod._id, { participantCount, isFull: isPodFull({ ...pod, participantCount }) })
+    await notifyRemoved(ctx, pod, userId, member.userId)
+    const mute = await findMute(ctx, pod._id, member.userId)
+    if (mute) await ctx.db.delete('mutedPods', mute._id)
+    await presence.removeRoomUser(ctx, pod._id, member.userId)
   }
 })
 
@@ -123,6 +155,7 @@ export const deletePodContents = internalMutation({
     const mutes = await ctx.db.query('mutedPods').withIndex('by_pod_and_user', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
     const notifications = await ctx.db.query('notifications').withIndex('by_pod', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
     const invites = await ctx.db.query('podInvites').withIndex('by_pod_and_creator', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
+    const joinRequests = await ctx.db.query('podJoinRequests').withIndex('by_pod', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
     const images = await podImages(ctx, podId).take(CLEANUP_BATCH_SIZE)
 
     for (const post of posts) await ctx.db.delete('posts', post._id)
@@ -130,9 +163,10 @@ export const deletePodContents = internalMutation({
     for (const mute of mutes) await ctx.db.delete('mutedPods', mute._id)
     for (const notification of notifications) await ctx.db.delete('notifications', notification._id)
     for (const invite of invites) await ctx.db.delete('podInvites', invite._id)
+    for (const request of joinRequests) await ctx.db.delete('podJoinRequests', request._id)
     for (const image of images) await deleteImage(ctx, image)
 
-    if ([posts, members, mutes, notifications, invites, images].some(batch => batch.length === CLEANUP_BATCH_SIZE)) {
+    if ([posts, members, mutes, notifications, invites, joinRequests, images].some(batch => batch.length === CLEANUP_BATCH_SIZE)) {
       await ctx.scheduler.runAfter(0, internal.podSettings.deletePodContents, { podId })
     }
   }

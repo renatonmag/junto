@@ -13,12 +13,14 @@ const { data: participants, error } = useConvexQuery(api.podSettings.listPartici
   <Spinner v-else-if="!participants" />
   <ul v-else class="grid min-w-0 gap-5 p-1">
     <PersonItem
-      v-for="(person, index) in participants"
-      :key="person.handle ?? index"
+      v-for="person in participants"
+      :key="person.memberId ?? 'owner'"
       :name="person.name"
       :image="person.image"
       :handle="person.handle"
       :note="person.isOwner ? 'Creator' : undefined"
-    />
+    >
+      <PodRemoveButton v-if="person.memberId && person.canRemove" :member-id="person.memberId" :name="person.name" />
+    </PersonItem>
   </ul>
 </template>

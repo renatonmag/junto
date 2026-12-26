@@ -4,7 +4,7 @@ import { paginationOptsValidator } from 'convex/server'
 import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
-import { CLEANUP_BATCH_SIZE, requireUserId } from './pods'
+import { CLEANUP_BATCH_SIZE, findActivePod, isParticipant, requireUserId } from './pods'
 import { getPublicUser } from './profiles'
 
 // The most notifications the sidebar counts. It shows a + when there are more
@@ -45,10 +45,21 @@ async function markBatchSeen(ctx: MutationCtx, userId: string, podId: string | u
   return seenAt
 }
 
-/** Marks the user's notifications as seen: all of them, or those of one pod. Returns the time they are marked with. */
+/**
+ * Marks the user's notifications as seen: all of them, or those of one pod they
+ * are in. Returns the time they are marked with, or null when they aren't in it.
+ */
 export const markSeen = mutation({
   args: { podId: v.optional(v.string()) },
-  handler: async (ctx, { podId }) => markBatchSeen(ctx, await requireUserId(ctx), podId, Date.now())
+  handler: async (ctx, { podId }) => {
+    const userId = await requireUserId(ctx)
+    if (podId !== undefined) {
+      // Someone who is removed with the pod's page open hasn't seen the notification about it
+      const pod = await findActivePod(ctx, podId)
+      if (!pod || !await isParticipant(ctx, pod, userId)) return null
+    }
+    return await markBatchSeen(ctx, userId, podId, Date.now())
+  }
 })
 
 /** Continues markSeen when there are too many notifications to mark at once. */

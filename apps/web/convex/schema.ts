@@ -83,7 +83,17 @@ export default defineSchema({
     .index('by_pod_and_user', ['podId', 'userId'])
     .index('by_user', ['userId']),
 
-  // Links that let one person join a pod, even a full one. Deleted when they are used
+  // People waiting for a pod's owner or moderators to let them in. Deleted when they join or are declined
+  podJoinRequests: defineTable({
+    podId: v.id('pods'),
+    // Better Auth user ID (identity.subject)
+    userId: v.string()
+  })
+    // In the order they asked
+    .index('by_pod', ['podId'])
+    .index('by_pod_and_user', ['podId', 'userId']),
+
+  // Links that let one person join a pod without asking, even a full one. Deleted when they are used
   podInvites: defineTable({
     podId: v.id('pods'),
     // Better Auth user ID (identity.subject). The link only works while they can invite people
@@ -117,7 +127,7 @@ export default defineSchema({
   notifications: defineTable({
     // Better Auth user ID (identity.subject) of the person who is told
     userId: v.string(),
-    type: v.union(v.literal('post'), v.literal('join'), v.literal('moderator'), v.literal('podDeleted')),
+    type: v.union(v.literal('post'), v.literal('join'), v.literal('joinRequest'), v.literal('accepted'), v.literal('moderator'), v.literal('removed'), v.literal('podDeleted')),
     // Better Auth user ID of the person who did it
     actorId: v.string(),
     // Unset for `podDeleted`. The others are deleted with their pod

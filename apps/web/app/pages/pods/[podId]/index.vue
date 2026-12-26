@@ -14,7 +14,7 @@ const { data: pod, error } = prefetchOnServer(
 
 useHead({ title: () => `${pod.value?.title ?? 'Pod'} · Junto` })
 
-// This page is for members. Others can read about the pod and join it there
+// This page is for members. Others can read about the pod and ask to join it there
 function redirectIfNeeded() {
   if (!pod.value) return
   const { invite, ...query } = route.query
@@ -55,6 +55,7 @@ function closeLinkedPost() {
         <PodConfiguration :pod-id="podId" :pod-title="pod.title" :is-owner="pod.isOwner" />
         <PodInviteDialog v-if="pod.canInvite" :pod-id="podId" />
       </div>
+      <PodJoinRequests v-if="pod.canAcceptJoins" :pod-id="podId" :full="pod.participants >= pod.maxParticipants" />
     </div>
   </div>
   <FormAlert v-else-if="error" type="error" message="Could not load this pod. Please reload the page." />

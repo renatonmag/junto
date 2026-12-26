@@ -11,6 +11,7 @@ defineProps<{
     participants: number
     maxParticipants: number
     joined: boolean
+    requested: boolean
   }
 }>()
 </script>
@@ -23,14 +24,19 @@ defineProps<{
         {{ pod.title }}
       </h1>
       <PodTags :tags="pod.tags" />
-      <!-- Only participants can see who is in the pod -->
-      <PodParticipantList v-if="pod.joined" :pod-id="podId">
-        <button type="button" class="justify-self-start rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
-          <PodParticipants :participants="pod.participants" :max-participants="pod.maxParticipants" />
-        </button>
-      </PodParticipantList>
-      <PodParticipants v-else :participants="pod.participants" :max-participants="pod.maxParticipants" />
-      <PodJoinButton v-if="!pod.joined" :pod-id="podId" :invite-code="inviteCode" :participants="pod.participants" :max-participants="pod.maxParticipants" />
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <!-- Only participants can see who is in the pod -->
+        <PodParticipantList v-if="pod.joined" :pod-id="podId">
+          <button type="button" class="justify-self-start rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+            <PodParticipants :participants="pod.participants" :max-participants="pod.maxParticipants" />
+          </button>
+        </PodParticipantList>
+        <PodParticipants v-else :participants="pod.participants" :max-participants="pod.maxParticipants" />
+        <p v-if="pod.participants >= pod.maxParticipants" class="text-sm text-muted-foreground">
+          This pod is full
+        </p>
+      </div>
+      <PodJoinButton v-if="!pod.joined" :pod-id="podId" :invite-code="inviteCode" :requested="pod.requested" :participants="pod.participants" :max-participants="pod.maxParticipants" />
     </header>
     <MarkdownView :key="pod.description" :markdown="pod.description" class="min-w-0" />
   </article>

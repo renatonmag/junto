@@ -36,8 +36,17 @@ const link = computed(() => {
         <template v-else-if="notification.type === 'join'">
           joined
         </template>
+        <template v-else-if="notification.type === 'joinRequest'">
+          asked to join
+        </template>
+        <template v-else-if="notification.type === 'accepted'">
+          accepted your request to join
+        </template>
         <template v-else-if="notification.type === 'moderator'">
           made you a moderator of
+        </template>
+        <template v-else-if="notification.type === 'removed'">
+          removed you from
         </template>
         <template v-else>
           deleted the pod

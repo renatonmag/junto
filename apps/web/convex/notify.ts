@@ -39,9 +39,32 @@ export function notifyJoin(ctx: MutationCtx, pod: Doc<'pods'>, userId: string) {
   return notifyOthers(ctx, pod, userId, { type: 'join', podId: pod._id, actorId: userId })
 }
 
+/** Tells the owner and moderators, who can accept it, that someone asked to join. */
+export async function notifyJoinRequest(ctx: MutationCtx, pod: Doc<'pods'>, userId: string) {
+  // Never many: see MAX_MAX_PARTICIPANTS
+  const members = await ctx.db
+    .query('podMembers')
+    .withIndex('by_pod_and_user', q => q.eq('podId', pod._id))
+    .collect()
+  const moderators = members.filter(member => member.isModerator)
+  for (const accepterId of [pod.ownerId, ...moderators.map(member => member.userId)]) {
+    await notify(ctx, pod._id, accepterId, { type: 'joinRequest', podId: pod._id, actorId: userId })
+  }
+}
+
+/** Tells someone who asked to join that the owner or a moderator let them in. */
+export function notifyAccepted(ctx: MutationCtx, pod: Doc<'pods'>, actorId: string, userId: string) {
+  return notify(ctx, pod._id, userId, { type: 'accepted', podId: pod._id, actorId })
+}
+
 /** Tells a member that the owner made them a moderator. */
 export function notifyModerator(ctx: MutationCtx, pod: Doc<'pods'>, userId: string) {
   return notify(ctx, pod._id, userId, { type: 'moderator', podId: pod._id, actorId: pod.ownerId })
+}
+
+/** Tells someone that the owner or a moderator took them out of the pod. Has to run before their mute is deleted. */
+export function notifyRemoved(ctx: MutationCtx, pod: Doc<'pods'>, actorId: string, userId: string) {
+  return notify(ctx, pod._id, userId, { type: 'removed', podId: pod._id, actorId })
 }
 
 /** Has to run while the pod still has its members. */

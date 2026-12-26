@@ -16,7 +16,7 @@ export function useMarkNotificationsSeen(podId?: string) {
     if (!count.value || count.value === '0' || visibility.value !== 'visible') return
     try {
       const seenAt = await markSeen({ podId })
-      firstSeenAt.value ??= seenAt
+      firstSeenAt.value ??= seenAt ?? undefined
     } catch {
       // The next change tries again
     }
