@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { InfoIcon, KeyRoundIcon, LogOutIcon, ShieldIcon, UserIcon, UserPenIcon } from '@lucide/vue'
+import { InfoIcon, KeyRoundIcon, LogOutIcon, SettingsIcon, ShieldIcon, UserIcon, UserPenIcon } from '@lucide/vue'
 import { api } from '#convex/api'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
@@ -8,6 +8,7 @@ const { execute: signOut, status } = useSignOut()
 
 const { data: profile } = useConvexQuery(api.profiles.getMyProfile, {}, { auth: 'required' })
 const editingProfile = ref(false)
+const settingsOpen = ref(false)
 </script>
 
 <template>
@@ -19,7 +20,7 @@ const editingProfile = ref(false)
       <UserAvatar :name="user.name" :image="user.image" />
       <span class="hidden min-w-0 leading-tight md:grid">
         <span class="truncate text-sm font-semibold">{{ user.name }}</span>
-        <span class="truncate text-xs">{{ user.email }}</span>
+        <UserEmail class="truncate text-xs" />
       </span>
     </DropdownMenuTrigger>
     <DropdownMenuContent side="top" align="end" class="min-w-44">
@@ -39,6 +40,10 @@ const editingProfile = ref(false)
           Change password
         </NuxtLink>
       </DropdownMenuItem>
+      <DropdownMenuItem @select="settingsOpen = true">
+        <SettingsIcon />
+        Settings
+      </DropdownMenuItem>
       <DropdownMenuItem as-child>
         <NuxtLink to="/credits">
           <InfoIcon />
@@ -57,6 +62,7 @@ const editingProfile = ref(false)
       </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>
+  <SettingsDialog v-if="user" v-model:open="settingsOpen" />
   <!-- Opens by itself for new users, until they confirm their details -->
   <ProfileDialog v-if="user && profile && (!profile.confirmed || editingProfile)" :profile="profile" @close="editingProfile = false" />
 </template>
