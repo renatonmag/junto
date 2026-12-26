@@ -14,6 +14,7 @@ import {
   hasMarkdownContent,
   isCustomPodTitle,
   isValidMaxParticipants,
+  MAX_JOIN_MESSAGE_LENGTH,
   MAX_MAX_PARTICIPANTS,
   MAX_TAG_LENGTH,
   MAX_TAGS,
@@ -61,7 +62,8 @@ export async function findActivePod(ctx: QueryCtx | MutationCtx, podId: string) 
   return pod && pod.status === 'active' ? pod : null
 }
 
-function findMember(ctx: QueryCtx | MutationCtx, podId: Id<'pods'>, userId: string) {
+/** The user's podMembers document, or null. The owner has none. */
+export function findMember(ctx: QueryCtx | MutationCtx, podId: Id<'pods'>, userId: string) {
   return ctx.db
     .query('podMembers')
     .withIndex('by_pod_and_user', q => q.eq('podId', podId).eq('userId', userId))
@@ -83,7 +85,8 @@ export const canInvite = canModerate
 /** Whether the user can let people who asked to join into the pod: its owner and moderators can. */
 export const canAcceptJoins = canModerate
 
-function findJoinRequest(ctx: QueryCtx | MutationCtx, podId: Id<'pods'>, userId: string) {
+/** The user's request to join the pod, or null when they aren't waiting to be let in. */
+export function findJoinRequest(ctx: QueryCtx | MutationCtx, podId: Id<'pods'>, userId: string) {
   return ctx.db
     .query('podJoinRequests')
     .withIndex('by_pod_and_user', q => q.eq('podId', podId).eq('userId', userId))
@@ -149,7 +152,7 @@ export const createDraft = mutation({
     await requirePodSlot(ctx, ownerId)
     const latest = await ownPods(ctx, ownerId, 'draft').first()
     // Opening the create page repeatedly shouldn't pile up blank drafts
-    const isBlank = latest && !isCustomPodTitle(latest.title) && !latest.image && !latest.description && !latest.tags?.length
+    const isBlank = latest && !isCustomPodTitle(latest.title) && !latest.image && !latest.description && !latest.joinMessage && !latest.tags?.length
       && (latest.maxParticipants ?? DEFAULT_MAX_PARTICIPANTS) === DEFAULT_MAX_PARTICIPANTS
     if (isBlank) return latest._id
 
@@ -167,6 +170,7 @@ export const getDraft = query({
       title: draft.title,
       image: draft.image ?? null,
       description: draft.description,
+      joinMessage: draft.joinMessage ?? '',
       tags: draft.tags ?? [],
       maxParticipants: draft.maxParticipants ?? DEFAULT_MAX_PARTICIPANTS
     }
@@ -229,6 +233,7 @@ export const getPod = query({
       title: pod.title,
       image: pod.image ?? null,
       description: pod.description,
+      joinMessage: pod.joinMessage ?? '',
       tags: pod.tags ?? [],
       ...participation(pod),
       joined: userId !== null && await isParticipant(ctx, pod, userId),
@@ -256,11 +261,12 @@ export async function addMember(ctx: MutationCtx, pod: Doc<'pods'>, userId: stri
 /**
  * Asks to join an active pod, or joins it at once with an invite. Does nothing
  * for someone who is already in it, or already asked. An invite makes room in a
- * full pod, up to MAX_MAX_PARTICIPANTS, and is used up.
+ * full pod, up to MAX_MAX_PARTICIPANTS, and is used up. The message is for
+ * those who can accept the request, so it isn't kept when joining at once.
  */
 export const joinPod = mutation({
-  args: { podId: v.string(), inviteCode: v.optional(v.string()) },
-  handler: async (ctx, { podId, inviteCode }) => {
+  args: { podId: v.string(), inviteCode: v.optional(v.string()), message: v.optional(v.string()) },
+  handler: async (ctx, { podId, inviteCode, message = '' }) => {
     const userId = await requireUserId(ctx)
     const pod = await findActivePod(ctx, podId)
     if (!pod) throw new ConvexError({ code: 'NOT_FOUND' })
@@ -274,9 +280,10 @@ export const joinPod = mutation({
       return
     }
     if (await findJoinRequest(ctx, pod._id, userId)) return
+    if (message.length > MAX_JOIN_MESSAGE_LENGTH) throw new ConvexError({ code: 'TOO_LONG' })
     const { participants, maxParticipants } = participation(pod)
     if (participants >= maxParticipants) throw new ConvexError({ code: 'POD_FULL' })
-    await ctx.db.insert('podJoinRequests', { podId: pod._id, userId })
+    await ctx.db.insert('podJoinRequests', { podId: pod._id, userId, message: message.trim() || undefined })
     await notifyJoinRequest(ctx, pod, userId)
   }
 })
@@ -285,20 +292,22 @@ export const podDetailsValidator = v.object({
   title: v.string(),
   image: v.union(v.string(), v.null()),
   description: v.string(),
+  // Empty for none
+  joinMessage: v.string(),
   tags: v.array(v.string()),
   maxParticipants: v.number()
 })
 
 /** Saves what the pod form contains, and keeps track of which images the pod uses. */
 export async function saveDetails(ctx: MutationCtx, pod: Doc<'pods'>, details: Infer<typeof podDetailsValidator>) {
-  const { title, image: podImage, description, maxParticipants } = details
-  if (title.length > MAX_TITLE_LENGTH || description.length > MAX_DESCRIPTION_LENGTH) {
+  const { title, image: podImage, description, joinMessage, maxParticipants } = details
+  if (title.length > MAX_TITLE_LENGTH || description.length > MAX_DESCRIPTION_LENGTH || joinMessage.length > MAX_JOIN_MESSAGE_LENGTH) {
     throw new ConvexError({ code: 'TOO_LONG' })
   }
   if (!isValidMaxParticipants(maxParticipants)) throw new ConvexError({ code: 'INVALID_MAX_PARTICIPANTS' })
   const tags = [...new Set(details.tags.map(normalizeTag))].filter(tag => tag !== '')
   if (tags.length > MAX_TAGS || tags.some(tag => tag.length > MAX_TAG_LENGTH)) throw new ConvexError({ code: 'INVALID_TAGS' })
-  const changes = { title, image: podImage ?? undefined, description, tags, maxParticipants }
+  const changes = { title, image: podImage ?? undefined, description, joinMessage: joinMessage.trim() || undefined, tags, maxParticipants }
   await ctx.db.patch('pods', pod._id, {
     ...changes,
     // Drafts can't be found, and are saved often

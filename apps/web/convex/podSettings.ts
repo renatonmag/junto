@@ -6,7 +6,7 @@ import { internalMutation, mutation, query } from './_generated/server'
 import { authComponent } from './auth'
 import { findMute, notifyModerator, notifyPodDeleted, notifyRemoved } from './notify'
 import { presence } from './podPresence'
-import { canModerate, CLEANUP_BATCH_SIZE, deleteImage, findActivePod, podDetailsValidator, podImages, requireCompleteDetails, requireUserId, saveDetails } from './pods'
+import { canModerate, CLEANUP_BATCH_SIZE, deleteImage, findActivePod, findMember, podDetailsValidator, podImages, requireCompleteDetails, requireUserId, saveDetails } from './pods'
 import { requireParticipant } from './posts'
 import { getPublicUser } from './profiles'
 import { isPodFull } from './searchText'
@@ -99,6 +99,16 @@ export const setModerator = mutation({
   }
 })
 
+/** Takes a member out of the pod, with their settings for it. Their posts stay. */
+async function deleteMember(ctx: MutationCtx, pod: Doc<'pods'>, member: Doc<'podMembers'>) {
+  await ctx.db.delete('podMembers', member._id)
+  const participantCount = Math.max((pod.participantCount ?? 1) - 1, 1)
+  await ctx.db.patch('pods', pod._id, { participantCount, isFull: isPodFull({ ...pod, participantCount }) })
+  const mute = await findMute(ctx, pod._id, member.userId)
+  if (mute) await ctx.db.delete('mutedPods', mute._id)
+  await presence.removeRoomUser(ctx, pod._id, member.userId)
+}
+
 /** Takes a member out of the pod. Their posts stay, and they can ask to join again. See canRemove for who can. */
 export const removeMember = mutation({
   args: { memberId: v.id('podMembers') },
@@ -109,13 +119,22 @@ export const removeMember = mutation({
     if (!member) return
     const { userId, pod } = await requireParticipant(ctx, member.podId)
     if (!await canRemove(ctx, pod, userId, member)) throw new ConvexError({ code: 'FORBIDDEN' })
-    await ctx.db.delete('podMembers', member._id)
-    const participantCount = Math.max((pod.participantCount ?? 1) - 1, 1)
-    await ctx.db.patch('pods', pod._id, { participantCount, isFull: isPodFull({ ...pod, participantCount }) })
     await notifyRemoved(ctx, pod, userId, member.userId)
-    const mute = await findMute(ctx, pod._id, member.userId)
-    if (mute) await ctx.db.delete('mutedPods', mute._id)
-    await presence.removeRoomUser(ctx, pod._id, member.userId)
+    await deleteMember(ctx, pod, member)
+  }
+})
+
+/** Takes the user out of a pod they joined. Their posts stay, and they can ask to join again. Its owner can't leave. */
+export const leavePod = mutation({
+  args: { podId: v.string() },
+  handler: async (ctx, { podId }) => {
+    const userId = await requireUserId(ctx)
+    const pod = await findActivePod(ctx, podId)
+    if (pod?.ownerId === userId) throw new ConvexError({ code: 'FORBIDDEN' })
+    const member = pod && await findMember(ctx, pod._id, userId)
+    // They may already be out, for example after leaving in another tab
+    if (!member) return
+    await deleteMember(ctx, pod, member)
   }
 })
 

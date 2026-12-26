@@ -21,6 +21,9 @@ export function isCustomPodTitle(title: string) {
   return trimmed !== '' && trimmed.toLowerCase() !== DEFAULT_POD_TITLE.toLowerCase()
 }
 
+// For a pod's join message, and for what people write when they ask to join
+export const MAX_JOIN_MESSAGE_LENGTH = 500
+
 export const MAX_POST_TITLE_LENGTH = 100
 export const MAX_POST_TEXT_LENGTH = 20_000
 

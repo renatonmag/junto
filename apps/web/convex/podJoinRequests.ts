@@ -2,7 +2,7 @@ import type { MutationCtx, QueryCtx } from './_generated/server'
 import { ConvexError, v } from 'convex/values'
 import { mutation, query } from './_generated/server'
 import { notifyAccepted } from './notify'
-import { addMember, canAcceptJoins, participation, requireUserId } from './pods'
+import { addMember, canAcceptJoins, findActivePod, findJoinRequest, participation, requireUserId } from './pods'
 import { requireParticipant } from './posts'
 import { getPublicUser } from './profiles'
 
@@ -25,10 +25,10 @@ export const listJoinRequests = query({
       .query('podJoinRequests')
       .withIndex('by_pod', q => q.eq('podId', pod._id))
       .take(MAX_LISTED)
-    const people = await Promise.all(requests.map(async ({ _id, userId }) => {
+    const people = await Promise.all(requests.map(async ({ _id, userId, message }) => {
       const user = await getPublicUser(ctx, userId)
       // Null when the account is gone
-      return user && { _id, ...user }
+      return user && { _id, message: message ?? null, ...user }
     }))
     return people.filter(person => person !== null)
   }
@@ -58,5 +58,17 @@ export const declineJoinRequest = mutation({
     if (!request) return
     await requireAccepter(ctx, request.podId)
     await ctx.db.delete('podJoinRequests', request._id)
+  }
+})
+
+/** Deletes the user's own request to join the pod. They can ask again. */
+export const cancelJoinRequest = mutation({
+  args: { podId: v.string() },
+  handler: async (ctx, { podId }) => {
+    const userId = await requireUserId(ctx)
+    const pod = await findActivePod(ctx, podId)
+    // It may already be answered, or the pod deleted
+    const request = pod && await findJoinRequest(ctx, pod._id, userId)
+    if (request) await ctx.db.delete('podJoinRequests', request._id)
   }
 })

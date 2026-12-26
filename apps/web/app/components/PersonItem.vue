@@ -6,7 +6,10 @@ defineProps<{
   handle: string | null
   // Shown next to the @
   note?: string
+  // Makes them a button that emits `open`, instead of a link to their profile
+  opensDialog?: boolean
 }>()
+const emit = defineEmits<{ open: [] }>()
 </script>
 
 <template>
@@ -17,7 +20,10 @@ defineProps<{
       <div class="min-w-0 text-sm">
         <p class="truncate font-semibold">
           <!-- Its ::after covers the photo and the text, so all of it can be clicked -->
-          <NuxtLink v-if="handle" :to="`/profile/${handle}`" class="outline-none after:absolute after:-inset-2 after:rounded-lg hover:after:bg-foreground/5 focus-visible:after:ring-3 focus-visible:after:ring-ring/50">
+          <button v-if="opensDialog" type="button" aria-haspopup="dialog" class="max-w-full truncate outline-none after:absolute after:-inset-2 after:rounded-lg hover:after:bg-foreground/5 focus-visible:after:ring-3 focus-visible:after:ring-ring/50" @click="emit('open')">
+            {{ name }}
+          </button>
+          <NuxtLink v-else-if="handle" :to="`/profile/${handle}`" class="outline-none after:absolute after:-inset-2 after:rounded-lg hover:after:bg-foreground/5 focus-visible:after:ring-3 focus-visible:after:ring-ring/50">
             {{ name }}
           </NuxtLink>
           <template v-else>

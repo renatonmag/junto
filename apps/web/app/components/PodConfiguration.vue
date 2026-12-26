@@ -27,7 +27,7 @@ defineProps<{ podId: string, podTitle: string, isOwner: boolean }>()
             <BellIcon aria-hidden="true" />
             Notifications
           </TabsTrigger>
-          <TabsTrigger v-if="isOwner" value="management" class="h-auto w-full flex-none px-3 py-2 after:hidden data-active:bg-foreground/10!">
+          <TabsTrigger value="management" class="h-auto w-full flex-none px-3 py-2 after:hidden data-active:bg-foreground/10!">
             <ShieldIcon aria-hidden="true" />
             Management
           </TabsTrigger>
@@ -35,9 +35,12 @@ defineProps<{ podId: string, podTitle: string, isOwner: boolean }>()
         <TabsContent value="notifications" class="min-w-0">
           <PodNotificationSettings :pod-id="podId" />
         </TabsContent>
-        <TabsContent v-if="isOwner" value="management" class="grid min-w-0 content-start gap-6">
-          <PodModerators :pod-id="podId" />
-          <PodDeleteButton :pod-id="podId" :pod-title="podTitle" />
+        <TabsContent value="management" class="grid min-w-0 content-start gap-6">
+          <template v-if="isOwner">
+            <PodModerators :pod-id="podId" />
+            <PodDeleteButton :pod-id="podId" :pod-title="podTitle" />
+          </template>
+          <PodLeaveButton v-else :pod-id="podId" :pod-title="podTitle" />
         </TabsContent>
       </Tabs>
     </DialogContent>

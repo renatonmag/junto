@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { MAX_MAX_PARTICIPANTS } from '~~/convex/podRules'
 
-const props = defineProps<{ podId: string, inviteCode?: string, requested: boolean, participants: number, maxParticipants: number }>()
+const props = defineProps<{ podId: string, podTitle: string, joinMessage: string, inviteCode?: string, requested: boolean, participants: number, maxParticipants: number }>()
 
 const { loggedIn } = useUserSession()
 const route = useRoute()
@@ -23,22 +23,23 @@ const full = computed(() => props.participants >= (invite.value ? MAX_MAX_PARTIC
 
 // With an invite they join at once. Everyone else waits to be let in
 const waiting = computed(() => props.requested && !invite.value)
-const label = computed(() => {
-  if (waiting.value) return 'Request sent'
-  return invite.value ? 'Join pod' : 'Ask to join'
-})
 
-// The page's query updates by itself, which removes or disables this button
+const dialogOpen = ref(false)
+
+// The page's query updates by itself, which removes or replaces this button
 async function join() {
-  const invited = Boolean(invite.value)
+  // Nobody has to accept them with an invite, so there is nobody to write to
+  if (!invite.value) {
+    dialogOpen.value = true
+    return
+  }
   try {
     await joinPod({ podId: props.podId, inviteCode: props.inviteCode })
   } catch {
     // `error` is set
     return
   }
-  if (invited) track('pod_joined', { invited })
-  else track('pod_join_requested')
+  track('pod_joined', { invited: true })
 }
 </script>
 
@@ -66,20 +67,23 @@ async function join() {
       <FormAlert v-else-if="inviteError" type="error" message="Could not check your invite link. Please reload the page." />
       <FormAlert v-else type="error" message="This invite link is no longer valid." />
     </template>
+    <PodCancelRequestButton v-if="waiting" :pod-id="podId" :pod-title="podTitle" />
     <!-- Nobody can join a full pod, so offer to create one instead -->
-    <Button v-if="full && !waiting" as-child>
+    <Button v-else-if="full" as-child>
       <NuxtLink to="/pods/create">
         Create Pod
       </NuxtLink>
     </Button>
-    <Button v-else type="button" :disabled="waiting || isPending" @click="join">
+    <Button v-else type="button" :disabled="isPending" @click="join">
       <Spinner v-if="isPending" />
-      {{ label }}
+      Join Pod
     </Button>
     <p v-if="waiting" class="text-sm text-muted-foreground">
       You can join once the pod's owner or a moderator accepts your request.
     </p>
     <!-- When someone else took the last place, the button above changes to Create Pod -->
-    <FormAlert v-if="error && !full && !waiting" type="error" :message="invite ? 'Could not join this pod. Please try again.' : 'Could not send your request. Please try again.'" />
+    <FormAlert v-if="error && !full && !waiting" type="error" message="Could not join this pod. Please try again." />
+    <!-- Apart from the button, so it stays open when the pod fills up -->
+    <PodJoinDialog v-model:open="dialogOpen" :pod-id="podId" :pod-title="podTitle" :join-message="joinMessage" />
   </div>
 </template>

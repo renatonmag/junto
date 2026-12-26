@@ -18,7 +18,7 @@ import {
 defineProps<{ podId: string, submitting: boolean }>()
 const emit = defineEmits<{ submit: [] }>()
 
-const form = defineModel<{ title: string, image: string | null, description: string, tags: string[], maxParticipants: number }>({ required: true })
+const form = defineModel<{ title: string, image: string | null, description: string, joinMessage: string, tags: string[], maxParticipants: number }>({ required: true })
 
 const imageUploading = ref(false)
 
@@ -90,35 +90,41 @@ function submit() {
   <div :inert="submitting" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19.5rem]">
     <PodImageUpload v-model="form.image" v-model:uploading="imageUploading" :pod-id="podId" class="min-w-0 lg:col-start-2 lg:row-start-2" />
     <Field class="min-w-0" :data-invalid="titleMissing">
-      <input
-        ref="titleInput"
-        v-model="form.title"
-        name="title"
-        maxlength="100"
-        autocomplete="off"
-        required
-        aria-label="Pod title"
-        :placeholder="DEFAULT_POD_TITLE"
-        :aria-invalid="titleMissing"
-        :aria-describedby="titleMissing ? 'title-error' : undefined"
-        class="w-full bg-transparent font-heading text-4xl font-semibold text-foreground outline-none placeholder:text-muted-foreground"
-        @focus="selectDefaultTitle"
-      >
+      <!-- The input is as wide as the title, so the asterisk stays next to it. The label makes the rest of the line clickable -->
+      <label class="flex cursor-text items-start gap-1.5">
+        <input
+          ref="titleInput"
+          v-model="form.title"
+          name="title"
+          maxlength="100"
+          autocomplete="off"
+          required
+          aria-label="Pod title"
+          :placeholder="DEFAULT_POD_TITLE"
+          :aria-invalid="titleMissing"
+          :aria-describedby="titleMissing ? 'title-error' : undefined"
+          class="field-sizing-content max-w-full min-w-0 bg-transparent font-heading text-4xl font-semibold text-foreground outline-none placeholder:text-muted-foreground"
+          @focus="selectDefaultTitle"
+        >
+        <RequiredMark class="font-heading text-2xl" />
+      </label>
       <FieldError v-if="titleMissing" id="title-error">
         Give your pod a name.
       </FieldError>
     </Field>
     <FieldGroup class="min-w-0 lg:col-start-1">
       <Field>
-        <MarkdownEditor ref="descriptionEditor" v-model="form.description" label="Description" placeholder="Write your description here" :pod-id="podId" />
+        <MarkdownEditor ref="descriptionEditor" v-model="form.description" label="Description" placeholder="Write your description here" required :pod-id="podId" />
         <FieldError v-if="descriptionMissing">
           Give your pod a description.
         </FieldError>
       </Field>
+      <PodJoinMessageField v-model="form.joinMessage" />
       <PodTagsInput ref="tagsInput" v-model="form.tags" :missing="tagsMissing" />
       <Field :data-invalid="maxParticipantsInvalid">
-        <FieldLabel for="max-participants">
+        <FieldLabel for="max-participants" class="gap-1">
           Maximum participants
+          <RequiredMark />
         </FieldLabel>
         <div class="flex items-center gap-2">
           <Input
