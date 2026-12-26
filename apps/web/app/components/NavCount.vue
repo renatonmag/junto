@@ -11,7 +11,7 @@ defineProps<{
 </script>
 
 <template>
-  <span v-if="count && count !== '0'" class="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums" :class="corner ? 'absolute -top-1 -right-1 leading-4' : 'leading-5'">
+  <span v-if="count && count !== '0'" class="rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white tabular-nums" :class="corner ? 'absolute -top-1 -right-1 leading-4' : 'leading-5'">
     {{ count }}
     <span class="sr-only">{{ count === '1' ? singular : plural }}</span>
   </span>
