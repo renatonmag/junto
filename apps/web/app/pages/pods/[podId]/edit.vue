@@ -6,11 +6,12 @@ definePageMeta({ layout: { name: 'app', props: { wide: true } }, auth: 'user' })
 useHead({ title: 'Change About · Junto' })
 
 const podId = String(useRoute().params.podId)
-const { data: pod, error } = useConvexQuery(api.pods.getPod, { podId }, { auth: 'required' })
+const { data: pod, error } = prefetchOnServer(useConvexQuery(api.pods.getPod, { podId }, { auth: 'required' }))
 
 // The form only needs the pod to start with, so later updates don't replace what is being typed
 const initialPod = shallowRef<typeof pod.value>()
-watch(pod, (value) => { initialPod.value ??= value }, { immediate: true })
+// `sync`, because the server runs no other watchers once the query is done
+watch(pod, (value) => { initialPod.value ??= value }, { immediate: true, flush: 'sync' })
 
 const details = computed(() => {
   if (!initialPod.value?.isOwner) return

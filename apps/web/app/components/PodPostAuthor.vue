@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { useTimeAgo } from '@vueuse/core'
-
 const props = defineProps<{
   // Null when the account no longer exists
   author: { name: string, image: string | null, handle: string | null } | null
@@ -9,9 +7,6 @@ const props = defineProps<{
 
 const name = computed(() => props.author?.name ?? 'Deleted user')
 const profileLink = computed(() => props.author?.handle ? `/profile/${props.author.handle}` : undefined)
-const date = computed(() => new Date(props.createdAt))
-// Such as "20 minutes ago". Updates by itself
-const timeAgo = useTimeAgo(date)
 </script>
 
 <template>
@@ -30,9 +25,7 @@ const timeAgo = useTimeAgo(date)
           {{ name }}
         </template>
       </p>
-      <time :datetime="date.toISOString()" :title="date.toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })" class="text-xs text-muted-foreground">
-        {{ timeAgo }}
-      </time>
+      <TimeAgo :time="createdAt" />
     </div>
   </div>
 </template>

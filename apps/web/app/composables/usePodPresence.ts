@@ -13,6 +13,9 @@ export function usePodPresence(podId: string) {
   const { mutate: disconnect } = useConvexMutation(api.podPresence.disconnect)
   const convexUrl = useRuntimeConfig().public.convex.url
 
+  // Only tabs count, and the rest needs one
+  if (import.meta.server) return online
+
   const sessionId = crypto.randomUUID()
   let sessionToken: string | undefined
   let pending: Promise<void> | undefined

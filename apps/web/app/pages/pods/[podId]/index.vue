@@ -6,18 +6,23 @@ definePageMeta({ layout: { name: 'app', props: { wide: true } }, auth: 'user' })
 
 const route = useRoute()
 const podId = String(route.params.podId)
-const { data: pod, error } = useConvexQuery(api.pods.getPod, { podId }, { auth: 'required' })
+const nuxtApp = useNuxtApp()
+const { data: pod, error } = prefetchOnServer(
+  useConvexQuery(api.pods.getPod, { podId }, { auth: 'required' }),
+  () => nuxtApp.runWithContext(redirectIfNeeded)
+)
 
 useHead({ title: () => `${pod.value?.title ?? 'Pod'} · Junto` })
 
 // This page is for members. Others can read about the pod and join it there
-watch(pod, (value) => {
-  if (!value) return
+function redirectIfNeeded() {
+  if (!pod.value) return
   const { invite, ...query } = route.query
-  if (!value.joined) navigateTo({ path: `/pods/${podId}/about`, query: { invite } }, { replace: true })
+  if (!pod.value.joined) return navigateTo({ path: `/pods/${podId}/about`, query: { invite } }, { replace: true })
   // Participants don't need the invite, so it stays unused
-  else if (invite) navigateTo({ query }, { replace: true })
-}, { immediate: true })
+  if (invite) return navigateTo({ path: route.path, query }, { replace: true })
+}
+if (import.meta.client) watch(pod, redirectIfNeeded, { immediate: true })
 
 useMarkNotificationsSeen(podId)
 

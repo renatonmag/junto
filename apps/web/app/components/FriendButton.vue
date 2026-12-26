@@ -9,7 +9,7 @@ import { Spinner } from '@/components/ui/spinner'
 // What connects the user to the person on a profile, and what they can do about it. Empty on their own profile
 const props = defineProps<{ handle: string, name: string }>()
 
-const { data: connection, error: loadError } = useConvexQuery(api.friends.getConnection, { handle: props.handle }, { auth: 'required' })
+const { data: connection, error: loadError } = prefetchOnServer(useConvexQuery(api.friends.getConnection, { handle: props.handle }, { auth: 'required' }))
 const { mutate: sendRequest, error: sendError, isPending: isSending } = useConvexMutation(api.friends.sendRequest)
 const { mutate: cancelRequest, error: cancelError, isPending: isCanceling } = useConvexMutation(api.friends.cancelRequest)
 const { mutate: removeFriend, error: removeError, isPending: isRemoving } = useConvexMutation(api.friends.removeFriend)

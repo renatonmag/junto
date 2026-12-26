@@ -6,16 +6,17 @@ import { Spinner } from '@/components/ui/spinner'
 definePageMeta({ layout: 'app', auth: 'user' })
 useHead({ title: 'Notifications · Junto' })
 
-const { data: notifications, status, error, isDone, isLoadingMore, loadMore } = useConvexPaginatedQuery(api.notifications.listNotifications, {}, { numItems: 20, auth: 'required' })
+const { data: notifications, status, error, isDone, isLoadingMore, loadMore } = prefetchOnServer(useConvexPaginatedQuery(api.notifications.listNotifications, {}, { numItems: 20, auth: 'required' }))
 
 // Opening the page marks everything as seen. What was new stays highlighted until the user leaves
 const firstSeenAt = useMarkNotificationsSeen()
 const newIds = ref(new Set<string>())
+// `sync`, because the server runs no other watchers once the query is done
 watch([notifications, firstSeenAt], () => {
   for (const { _id, seenAt } of notifications.value ?? []) {
     if (seenAt === null || (firstSeenAt.value && seenAt >= firstSeenAt.value)) newIds.value.add(_id)
   }
-}, { immediate: true })
+}, { immediate: true, flush: 'sync' })
 </script>
 
 <template>

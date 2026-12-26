@@ -11,13 +11,15 @@ const props = defineProps<{
   toAbout?: boolean
   // Adds a menu to each pod. Only for pods that the user created
   editable?: boolean
+  // For lists that visitors who aren't logged in can see too
+  isPublic?: boolean
 }>()
 
 const PAGE_SIZE = 50
 // The most to load at once, when jumping to a page that is far away
 const MAX_LOAD_SIZE = 100
 
-const { data: pods, status, error, isDone, isLoadingMore, loadMore } = useConvexPaginatedQuery(props.query, props.args ?? {}, { numItems: PAGE_SIZE, auth: 'required' })
+const { data: pods, status, error, isDone, isLoadingMore, loadMore } = prefetchOnServer(useConvexPaginatedQuery(props.query, props.args ?? {}, { numItems: PAGE_SIZE, auth: props.isPublic ? 'optional' : 'required' }))
 
 // Both start at 0. `page` follows `targetPage` once that page is loaded
 const targetPage = ref(0)

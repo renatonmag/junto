@@ -29,10 +29,15 @@ const MAX_DESCRIPTION_LENGTH = 20_000
 const UNUSED_IMAGE_LIFETIME = 24 * 60 * 60 * 1000
 export const CLEANUP_BATCH_SIZE = 100
 
+/** The user's ID, or null for visitors who aren't logged in. */
+async function getUserId(ctx: QueryCtx | MutationCtx) {
+  return (await ctx.auth.getUserIdentity())?.subject ?? null
+}
+
 export async function requireUserId(ctx: QueryCtx | MutationCtx) {
-  const identity = await ctx.auth.getUserIdentity()
-  if (!identity) throw new ConvexError({ code: 'UNAUTHENTICATED' })
-  return identity.subject
+  const userId = await getUserId(ctx)
+  if (!userId) throw new ConvexError({ code: 'UNAUTHENTICATED' })
+  return userId
 }
 
 /** The user's own pod or draft, or null. `podId` comes from the URL, so it can be any string. */
@@ -204,10 +209,11 @@ export const listActivePods = query({
   }
 })
 
+/** What a pod's about page shows, or null when there is no such active pod. Public: visitors who aren't logged in see it too. */
 export const getPod = query({
   args: { podId: v.string() },
   handler: async (ctx, { podId }) => {
-    const userId = await requireUserId(ctx)
+    const userId = await getUserId(ctx)
     const pod = await findActivePod(ctx, podId)
     return pod && {
       title: pod.title,
@@ -215,9 +221,9 @@ export const getPod = query({
       description: pod.description,
       tags: pod.tags ?? [],
       ...participation(pod),
-      joined: await isParticipant(ctx, pod, userId),
+      joined: userId !== null && await isParticipant(ctx, pod, userId),
       isOwner: pod.ownerId === userId,
-      canInvite: await canInvite(ctx, pod, userId)
+      canInvite: userId !== null && await canInvite(ctx, pod, userId)
     }
   }
 })

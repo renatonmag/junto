@@ -5,7 +5,7 @@ import { Spinner } from '@/components/ui/spinner'
 
 const props = defineProps<{ podId: string, podTitle: string }>()
 
-const { data: posts, status, error, isDone, isLoadingMore, loadMore } = useConvexPaginatedQuery(api.posts.listPosts, { podId: props.podId }, { numItems: 20, auth: 'required' })
+const { data: posts, status, error, isDone, isLoadingMore, loadMore } = prefetchOnServer(useConvexPaginatedQuery(api.posts.listPosts, { podId: props.podId }, { numItems: 20, auth: 'required' }))
 </script>
 
 <template>

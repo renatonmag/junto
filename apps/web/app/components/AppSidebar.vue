@@ -3,8 +3,8 @@ import { BellIcon, MenuIcon, UsersIcon } from '@lucide/vue'
 import { api } from '#convex/api'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 
-const { data: requests } = useConvexQuery(api.friends.countRequests, {}, { auth: 'required' })
-const { data: unseen } = useConvexQuery(api.notifications.countUnseen, {}, { auth: 'required' })
+const { data: requests } = prefetchOnServer(useConvexQuery(api.friends.countRequests, {}, { auth: 'required' }))
+const { data: unseen } = prefetchOnServer(useConvexQuery(api.notifications.countUnseen, {}, { auth: 'required' }))
 
 const menuOpen = ref(false)
 

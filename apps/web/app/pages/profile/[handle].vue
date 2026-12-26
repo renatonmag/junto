@@ -3,10 +3,13 @@ import { api } from '#convex/api'
 import { Spinner } from '@/components/ui/spinner'
 import { normalizeHandle } from '~~/convex/profileRules'
 
-definePageMeta({ layout: 'app', auth: 'user' })
+// Open to everyone
+definePageMeta({ layout: 'app', auth: false })
+
+const { loggedIn } = useUserSession()
 
 const handle = normalizeHandle(String(useRoute().params.handle))
-const { data: profile, error } = useConvexQuery(api.profiles.getProfile, { handle }, { auth: 'required' })
+const { data: profile, error } = prefetchOnServer(useConvexQuery(api.profiles.getProfile, { handle }))
 
 useHead({ title: () => `${profile.value?.name ?? 'Profile'} · Junto` })
 
@@ -33,13 +36,13 @@ watch(() => myProfile.value?.handle, (newHandle, oldHandle) => {
           {{ profile.friendCount }} {{ profile.friendCount === 1 ? 'friend' : 'friends' }}
         </p>
       </div>
-      <FriendButton :handle="handle" :name="profile.name" />
+      <FriendButton v-if="loggedIn" :handle="handle" :name="profile.name" />
     </header>
     <section aria-labelledby="active-pods">
       <h2 id="active-pods" class="mb-4 font-heading text-lg font-semibold">
         Active pods
       </h2>
-      <PodList :query="api.profiles.listProfilePods" :args="{ handle }" empty-message="No active pods yet." to-about />
+      <PodList :query="api.profiles.listProfilePods" :args="{ handle }" empty-message="No active pods yet." to-about is-public />
     </section>
   </div>
   <FormAlert v-else-if="error" type="error" message="Could not load this profile. Please reload the page." />
