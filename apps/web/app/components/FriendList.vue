@@ -9,11 +9,11 @@ const props = defineProps<{
   emptyMessage: string
 }>()
 
-const { data: people, status, error, isDone, isLoadingMore, loadMore } = useConvexPaginatedQuery(
+const { data: people, status, error, isDone, isLoadingMore, loadMore } = prefetchOnServer(useConvexPaginatedQuery(
   props.requests ? api.friends.listRequests : api.friends.listFriends,
   {},
   { numItems: 20, auth: 'required' }
-)
+))
 </script>
 
 <template>

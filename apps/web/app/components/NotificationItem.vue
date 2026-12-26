@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { FunctionReturnType } from 'convex/server'
 import type { api } from '#convex/api'
-import { useTimeAgo } from '@vueuse/core'
 import { NuxtLink } from '#components'
 
 const props = defineProps<{
@@ -16,8 +15,6 @@ const link = computed(() => {
   const { podId, postId } = props.notification
   return podId ? { path: `/pods/${podId}`, query: postId ? { post: postId } : {} } : undefined
 })
-const date = computed(() => new Date(props.notification._creationTime))
-const timeAgo = useTimeAgo(date)
 </script>
 
 <template>
@@ -39,17 +36,24 @@ const timeAgo = useTimeAgo(date)
         <template v-else-if="notification.type === 'join'">
           joined
         </template>
+        <template v-else-if="notification.type === 'joinRequest'">
+          asked to join
+        </template>
+        <template v-else-if="notification.type === 'accepted'">
+          accepted your request to join
+        </template>
         <template v-else-if="notification.type === 'moderator'">
           made you a moderator of
+        </template>
+        <template v-else-if="notification.type === 'removed'">
+          removed you from
         </template>
         <template v-else>
           deleted the pod
         </template>
         <span class="font-semibold">{{ notification.podTitle }}</span>
       </component>
-      <time :datetime="date.toISOString()" :title="date.toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })" class="text-xs text-muted-foreground">
-        {{ timeAgo }}
-      </time>
+      <TimeAgo :time="notification._creationTime" />
     </div>
     <span v-if="isNew" class="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
   </li>

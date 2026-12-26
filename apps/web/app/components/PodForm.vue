@@ -85,29 +85,30 @@ function submit() {
 
 <template>
   <!-- The same columns as on the pod's page, so the image is as big as in its card. On smaller screens it goes above, as there -->
+  <!-- The title has its own row, so the image starts level with the description editor -->
   <!-- inert: a change made while submitting could no longer be saved -->
   <div :inert="submitting" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19.5rem]">
-    <PodImageUpload v-model="form.image" v-model:uploading="imageUploading" :pod-id="podId" class="min-w-0 lg:order-last" />
-    <FieldGroup class="min-w-0">
-      <Field :data-invalid="titleMissing">
-        <input
-          ref="titleInput"
-          v-model="form.title"
-          name="title"
-          maxlength="100"
-          autocomplete="off"
-          required
-          aria-label="Pod title"
-          :placeholder="DEFAULT_POD_TITLE"
-          :aria-invalid="titleMissing"
-          :aria-describedby="titleMissing ? 'title-error' : undefined"
-          class="w-full bg-transparent font-heading text-4xl font-semibold text-foreground outline-none placeholder:text-muted-foreground"
-          @focus="selectDefaultTitle"
-        >
-        <FieldError v-if="titleMissing" id="title-error">
-          Give your pod a name.
-        </FieldError>
-      </Field>
+    <PodImageUpload v-model="form.image" v-model:uploading="imageUploading" :pod-id="podId" class="min-w-0 lg:col-start-2 lg:row-start-2" />
+    <Field class="min-w-0" :data-invalid="titleMissing">
+      <input
+        ref="titleInput"
+        v-model="form.title"
+        name="title"
+        maxlength="100"
+        autocomplete="off"
+        required
+        aria-label="Pod title"
+        :placeholder="DEFAULT_POD_TITLE"
+        :aria-invalid="titleMissing"
+        :aria-describedby="titleMissing ? 'title-error' : undefined"
+        class="w-full bg-transparent font-heading text-4xl font-semibold text-foreground outline-none placeholder:text-muted-foreground"
+        @focus="selectDefaultTitle"
+      >
+      <FieldError v-if="titleMissing" id="title-error">
+        Give your pod a name.
+      </FieldError>
+    </Field>
+    <FieldGroup class="min-w-0 lg:col-start-1">
       <Field>
         <MarkdownEditor ref="descriptionEditor" v-model="form.description" label="Description" placeholder="Write your description here" :pod-id="podId" />
         <FieldError v-if="descriptionMissing">

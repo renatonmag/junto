@@ -6,7 +6,7 @@ import { Spinner } from '@/components/ui/spinner'
 definePageMeta({ layout: 'app', auth: 'user' })
 useHead({ title: 'Drafts · Junto' })
 
-const { data: drafts, status, error, isDone, isLoadingMore, loadMore } = useConvexPaginatedQuery(api.pods.listDrafts, {}, { numItems: 50, auth: 'required' })
+const { data: drafts, status, error, isDone, isLoadingMore, loadMore } = prefetchOnServer(useConvexPaginatedQuery(api.pods.listDrafts, {}, { numItems: 50, auth: 'required' }))
 </script>
 
 <template>

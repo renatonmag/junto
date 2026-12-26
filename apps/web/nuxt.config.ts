@@ -21,19 +21,16 @@ export default defineNuxtConfig({
     clientOnly: true,
     redirects: { login: '/login', guest: '/pods/mine', authenticated: '/pods/mine', logout: '/login' }
   },
-  // Pages with an auth guard: only the browser knows the session, and a redirect
-  // while hydrating server-rendered HTML would break the page
+  // Pages for guests send logged-in users away. Only the browser does that, and a
+  // redirect while hydrating server-rendered HTML would break the page. Pages for
+  // logged-in users have a guard on the server: app/middleware/server-auth.global.ts.
+  // They contain the user's data, so never cache them here (swr, isr, cache). That
+  // includes pages open to everyone: logged-in users see their own data there too
   routeRules: {
     '/': { ssr: false },
     '/login': { ssr: false },
     '/signup': { ssr: false },
-    '/change-password': { ssr: false },
-    '/credits': { ssr: false },
-    '/friends': { ssr: false },
-    '/notifications': { ssr: false },
-    '/privacy': { ssr: false },
-    '/pods/**': { ssr: false },
-    '/profile/**': { ssr: false }
+    '/privacy': { ssr: false }
   },
   css: ['~/assets/css/tailwind.css'],
   // shadcn-vue puts an index.ts next to each component; only scan .vue files

@@ -2,12 +2,13 @@
 import { api } from '#convex/api'
 import { Spinner } from '@/components/ui/spinner'
 
-definePageMeta({ layout: 'app', auth: 'user' })
+// Open to everyone
+definePageMeta({ layout: 'app', auth: false })
 
 const route = useRoute()
 const podId = String(route.params.podId)
 const inviteCode = computed(() => route.query.invite ? String(route.query.invite) : undefined)
-const { data: pod, error } = useConvexQuery(api.pods.getPod, { podId }, { auth: 'required' })
+const { data: pod, error } = prefetchOnServer(useConvexQuery(api.pods.getPod, { podId }))
 
 useHead({ title: () => `${pod.value?.title ?? 'Pod'} · Junto` })
 </script>

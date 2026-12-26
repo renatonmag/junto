@@ -6,6 +6,9 @@
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
-    <AnalyticsBanner />
+    <!-- Only the browser knows whether the user has answered it -->
+    <ClientOnly>
+      <AnalyticsBanner />
+    </ClientOnly>
   </div>
 </template>

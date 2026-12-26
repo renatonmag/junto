@@ -1,6 +1,8 @@
 interface AnalyticsEvents {
   signup_completed: undefined
   pod_created: undefined
+  pod_join_requested: undefined
+  // Only with an invite. Others ask first
   pod_joined: { invited: boolean }
   post_created: undefined
   invite_link_copied: undefined

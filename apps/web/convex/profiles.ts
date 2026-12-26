@@ -95,11 +95,10 @@ export const getMyProfile = query({
   }
 })
 
-/** What a profile page shows about its user, or null when nobody has this handle. */
+/** What a profile page shows about its user, or null when nobody has this handle. Public: visitors who aren't logged in see it too. */
 export const getProfile = query({
   args: { handle: v.string() },
   handler: async (ctx, { handle }) => {
-    await requireUserId(ctx)
     const profile = await findProfileByHandle(ctx, handle)
     const user = profile && await authComponent.getAnyUserById(ctx, profile.userId)
     // Leaves out private fields, such as the email. Null when the account is gone
@@ -112,11 +111,10 @@ export const getProfile = query({
   }
 })
 
-/** The active pods created by the user with this handle, newest first. */
+/** The active pods created by the user with this handle, newest first. Public, like the profile page. */
 export const listProfilePods = query({
   args: { handle: v.string(), paginationOpts: paginationOptsValidator },
   handler: async (ctx, { handle, paginationOpts }) => {
-    await requireUserId(ctx)
     const profile = await findProfileByHandle(ctx, handle)
     if (!profile) return { page: [], isDone: true, continueCursor: '' }
     const pods = await ownPods(ctx, profile.userId, 'active').paginate(paginationOpts)

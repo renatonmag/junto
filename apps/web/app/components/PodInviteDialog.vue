@@ -17,7 +17,7 @@ defineProps<{ podId: string }>()
       <DialogHeader>
         <DialogTitle>Invite to this pod</DialogTitle>
         <DialogDescription>
-          Each link lets one person join, even if the pod is full. Create a new link for each person you invite.
+          Each link lets one person join without asking, even if the pod is full. Create a new link for each person you invite.
         </DialogDescription>
       </DialogHeader>
       <!-- Only exists while the dialog is open -->
