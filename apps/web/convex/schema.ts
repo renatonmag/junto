@@ -55,6 +55,8 @@ export default defineSchema({
     image: v.optional(v.string()),
     // Markdown
     description: v.string(),
+    // Plain text, shown to people when they ask to join. Unset means none
+    joinMessage: v.optional(v.string()),
     // Includes the owner. Unset means DEFAULT_MAX_PARTICIPANTS
     maxParticipants: v.optional(v.number()),
     // The owner plus the pod's podMembers. Unset means only the owner
@@ -83,11 +85,13 @@ export default defineSchema({
     .index('by_pod_and_user', ['podId', 'userId'])
     .index('by_user', ['userId']),
 
-  // People waiting for a pod's owner or moderators to let them in. Deleted when they join or are declined
+  // People waiting for a pod's owner or moderators to let them in. Deleted when they join, cancel or are declined
   podJoinRequests: defineTable({
     podId: v.id('pods'),
     // Better Auth user ID (identity.subject)
-    userId: v.string()
+    userId: v.string(),
+    // Plain text for those who can accept them. Unset when they wrote nothing
+    message: v.optional(v.string())
   })
     // In the order they asked
     .index('by_pod', ['podId'])

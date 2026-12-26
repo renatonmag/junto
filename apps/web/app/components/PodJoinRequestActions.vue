@@ -6,7 +6,13 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 
 // The answers to someone who asked to join a pod. Nobody can be accepted while it's full
-const props = defineProps<{ requestId: Id<'podJoinRequests'>, name: string, full: boolean }>()
+const props = defineProps<{
+  requestId: Id<'podJoinRequests'>
+  name: string
+  full: boolean
+  // Writes "Decline" out, for a dialog where an X would look like the one that closes it
+  wide?: boolean
+}>()
 
 const { mutate: acceptJoinRequest, error: acceptError, isPending: isAccepting } = useConvexMutation(api.podJoinRequests.acceptJoinRequest)
 const { mutate: declineJoinRequest, error: declineError, isPending: isDeclining } = useConvexMutation(api.podJoinRequests.declineJoinRequest)
@@ -27,9 +33,12 @@ function decline() {
       <Spinner v-if="isAccepting" />
       Accept
     </Button>
-    <Button type="button" variant="outline" size="icon-sm" :disabled="pending" :aria-label="`Decline ${name}`" title="Decline" @click="decline">
+    <Button type="button" variant="outline" :size="wide ? 'sm' : 'icon-sm'" :disabled="pending" :aria-label="`Decline ${name}`" :title="wide ? undefined : 'Decline'" @click="decline">
       <Spinner v-if="isDeclining" />
-      <XIcon v-else aria-hidden="true" />
+      <XIcon v-else-if="!wide" aria-hidden="true" />
+      <template v-if="wide">
+        Decline
+      </template>
     </Button>
   </div>
   <!-- When the pod just filled up, the list already says so -->

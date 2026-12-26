@@ -7,6 +7,7 @@ defineProps<{
     title: string
     image: string | null
     description: string
+    joinMessage: string
     tags: string[]
     participants: number
     maxParticipants: number
@@ -36,7 +37,7 @@ defineProps<{
           This pod is full
         </p>
       </div>
-      <PodJoinButton v-if="!pod.joined" :pod-id="podId" :invite-code="inviteCode" :requested="pod.requested" :participants="pod.participants" :max-participants="pod.maxParticipants" />
+      <PodJoinButton v-if="!pod.joined" :pod-id="podId" :pod-title="pod.title" :join-message="pod.joinMessage" :invite-code="inviteCode" :requested="pod.requested" :participants="pod.participants" :max-participants="pod.maxParticipants" />
     </header>
     <MarkdownView :key="pod.description" :markdown="pod.description" class="min-w-0" />
   </article>

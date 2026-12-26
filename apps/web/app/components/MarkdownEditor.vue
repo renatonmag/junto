@@ -29,6 +29,7 @@ const props = defineProps<{
   podId?: string
   // To fit in a dialog: starts small, scrolls when the text gets long, and has no background of its own
   compact?: boolean
+  required?: boolean
 }>()
 
 // Read once, when the editor is created. Later changes from outside are ignored
@@ -52,6 +53,7 @@ onMounted(async () => {
           'role': 'textbox',
           'aria-multiline': 'true',
           'aria-label': props.label,
+          'aria-required': String(props.required),
           'aria-placeholder': props.placeholder,
           'class': `${props.compact ? 'min-h-40' : 'min-h-120'} px-3 py-2 outline-none`
         }
@@ -192,6 +194,7 @@ function removeLink() {
         <!-- Same padding as the text, so it sits where the first line starts -->
         <p v-if="!markdown.trim()" aria-hidden="true" class="pointer-events-none absolute px-3 py-2 text-muted-foreground">
           {{ placeholder }}
+          <RequiredMark v-if="required" />
         </p>
         <div ref="root" :class="markdownClass" />
       </div>

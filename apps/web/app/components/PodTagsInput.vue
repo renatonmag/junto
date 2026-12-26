@@ -2,7 +2,7 @@
 import { XIcon } from '@lucide/vue'
 import { useTimeoutFn } from '@vueuse/core'
 import { api } from '#convex/api'
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { exactMatchFirst, lastTagWord, normalizeText, splitTagWords } from '~~/convex/dictionaryRules'
 import { MAX_TAG_LENGTH, MAX_TAGS, normalizeTag } from '~~/convex/podRules'
@@ -145,9 +145,13 @@ defineExpose({ focus })
 
 <template>
   <Field :data-invalid="missing">
-    <FieldLabel :for="id">
-      Tags
-    </FieldLabel>
+    <div class="flex items-center gap-1.5">
+      <FieldLabel :for="id" class="gap-1">
+        Tags
+        <RequiredMark />
+      </FieldLabel>
+      <FieldHelp :id="`${id}-description`" label="tags" :text="`One to ${MAX_TAGS} topics that help people find your pod, such as “board games”. Press Enter after each one.`" />
+    </div>
     <ul v-if="tags.length" aria-label="Added tags" class="flex flex-wrap gap-1.5">
       <li v-for="tag in tags" :key="tag" class="flex min-w-0 items-center gap-1 rounded-md bg-secondary py-1 pr-1 pl-2 text-sm text-secondary-foreground">
         <span class="min-w-0 wrap-break-word">{{ tag }}</span>
@@ -168,7 +172,7 @@ defineExpose({ focus })
         :aria-activedescendant="highlighted >= 0 ? `${id}-suggestion-${highlighted}` : undefined"
         autocomplete="off"
         enterkeyhint="enter"
-        :placeholder="isFull ? '' : 'Add a tag'"
+        :placeholder="isFull ? `You have added all ${MAX_TAGS} tags` : 'Add a tag'"
         :disabled="isFull"
         aria-required="true"
         :aria-invalid="missing"
@@ -210,8 +214,5 @@ defineExpose({ focus })
     <FieldError v-if="missing" :id="`${id}-error`">
       Add at least one tag.
     </FieldError>
-    <FieldDescription :id="`${id}-description`">
-      {{ isFull ? `You have added all ${MAX_TAGS} tags.` : `One to ${MAX_TAGS} topics that help people find your pod, such as “board games”. Press Enter after each one.` }}
-    </FieldDescription>
   </Field>
 </template>
