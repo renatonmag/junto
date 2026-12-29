@@ -79,11 +79,11 @@ async function generateHandle(ctx: MutationCtx, userId: string, firstName: strin
   }
 }
 
-/** Gives a new user a profile to confirm, with a generated handle. */
-export async function createProfile(ctx: GenericMutationCtx<DataModel>, user: { _id: string, name: string }) {
+/** Gives a user a profile to confirm, with a generated handle. `tourPending` is for those who are signing up now. */
+export async function createProfile(ctx: GenericMutationCtx<DataModel>, user: { _id: string, name: string }, tourPending?: boolean) {
   const { firstName, lastName } = splitName(user.name)
   const handle = await generateHandle(ctx, user._id, firstName, lastName)
-  await ctx.db.insert('userProfiles', { userId: user._id, firstName, lastName, handle, confirmed: false })
+  await ctx.db.insert('userProfiles', { userId: user._id, firstName, lastName, handle, confirmed: false, tourPending })
 }
 
 /** The user's own profile, or null when they signed up before profiles existed. */
@@ -95,7 +95,8 @@ export const getMyProfile = query({
       firstName: profile.firstName,
       lastName: profile.lastName,
       handle: profile.handle,
-      confirmed: profile.confirmed
+      confirmed: profile.confirmed,
+      tourPending: profile.tourPending ?? false
     }
   }
 })

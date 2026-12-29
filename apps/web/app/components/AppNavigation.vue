@@ -12,8 +12,8 @@ defineProps<{
 const emit = defineEmits<{ navigate: [] }>()
 
 const links = [
-  { label: 'Discover pods', to: '/pods', icon: CompassIcon },
-  { label: 'My pods', to: '/pods/mine', icon: UsersIcon },
+  { label: 'Discover pods', to: '/pods', icon: CompassIcon, tour: 'discover' },
+  { label: 'My pods', to: '/pods/mine', icon: UsersIcon, tour: 'my-pods' },
   { label: 'Friends', to: '/friends', icon: HeartHandshakeIcon },
   { label: 'Notifications', to: '/notifications', icon: BellIcon }
 ]
@@ -29,7 +29,7 @@ const linkClass = 'relative flex items-center gap-2 rounded-md px-2 py-2 md:py-1
   <nav aria-label="Main" class="flex flex-col gap-4">
     <!-- In the sidebar, the space for Drafts is kept when it's hidden, so the links don't move -->
     <div class="flex flex-col gap-1 md:h-15">
-      <NuxtLink to="/pods/create" :class="[linkClass, creatingPod && 'bg-foreground/10']" @click="emit('navigate')">
+      <NuxtLink to="/pods/create" data-tour="create-pod" :class="[linkClass, creatingPod && 'bg-foreground/10']" @click="emit('navigate')">
         <RotatingBorder v-if="!creatingPod" />
         <PlusIcon class="size-4 shrink-0" />
         Create Pod
@@ -41,7 +41,7 @@ const linkClass = 'relative flex items-center gap-2 rounded-md px-2 py-2 md:py-1
     </div>
     <ul class="flex flex-col gap-1">
       <li v-for="link in links" :key="link.to">
-        <NuxtLink :to="link.to" :class="linkClass" active-class="bg-foreground/10" @click="emit('navigate')">
+        <NuxtLink :to="link.to" :data-tour="link.tour" :class="linkClass" active-class="bg-foreground/10" @click="emit('navigate')">
           <!-- On the Create Pod page, the line moves here from Create Pod -->
           <RotatingBorder v-if="creatingPod && link.to === '/pods'" />
           <component :is="link.icon" class="size-4 shrink-0" />

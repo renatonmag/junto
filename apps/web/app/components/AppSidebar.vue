@@ -30,12 +30,12 @@ const barItemClass = 'relative rounded-md p-2 outline-none hover:bg-foreground/5
       <span class="sr-only">Notifications</span>
       <NavCount :count="unseen" singular="unseen" plural="unseen" corner />
     </NuxtLink>
-    <NuxtLink to="/pods/mine" :class="barItemClass" active-class="bg-foreground/10">
+    <NuxtLink to="/pods/mine" data-tour="my-pods" :class="barItemClass" active-class="bg-foreground/10">
       <UsersIcon class="size-5" />
       <span class="sr-only">My pods</span>
     </NuxtLink>
     <Sheet v-model:open="menuOpen">
-      <SheetTrigger :class="barItemClass">
+      <SheetTrigger data-tour="menu" :class="barItemClass">
         <MenuIcon class="size-5" />
         <span class="sr-only">Menu</span>
         <!-- The link to these is inside the menu -->

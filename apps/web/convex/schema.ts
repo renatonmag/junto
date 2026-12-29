@@ -26,7 +26,11 @@ export default defineSchema({
     friendCount: v.optional(v.number()),
     // The uploaded picture. Its URL is the image of the Better Auth user. Unset
     // without a picture, or when it came from Google
-    imageStorageId: v.optional(v.id('_storage'))
+    imageStorageId: v.optional(v.id('_storage')),
+    // Set at sign-up, until the tour starts by itself. Unset for those who signed up before it existed
+    tourPending: v.optional(v.boolean()),
+    // Whether the user closed or finished the "Getting started" checklist. Unset means false
+    checklistHidden: v.optional(v.boolean())
   })
     .index('by_user', ['userId'])
     .index('by_handle', ['handle'])
@@ -125,7 +129,8 @@ export default defineSchema({
     // Markdown
     text: v.string()
   })
-    .index('by_pod', ['podId']),
+    .index('by_pod', ['podId'])
+    .index('by_author', ['authorId']),
 
   // What participants write under a post
   comments: defineTable({

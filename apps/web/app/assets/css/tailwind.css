@@ -130,3 +130,39 @@
     @apply font-sans;
     }
 }
+
+/* The popover of useTour, over the light theme of driver.js. Same look as a card, with the buttons of ui/button */
+.driver-popover.tour-popover {
+  @apply rounded-xl bg-card p-4 font-sans text-card-foreground shadow-lg ring-1 ring-foreground/10;
+
+  .driver-popover-title {
+    @apply pr-6 font-heading text-base font-semibold;
+  }
+  .driver-popover-description {
+    @apply text-sm text-muted-foreground;
+  }
+  .driver-popover-progress-text {
+    @apply text-xs text-muted-foreground;
+  }
+  .driver-popover-close-btn {
+    @apply rounded-md text-muted-foreground hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50;
+  }
+  .driver-popover-footer-btn {
+    @apply rounded-md border-input bg-input/30 px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-input/50 focus-visible:ring-3 focus-visible:ring-ring/50;
+  }
+  .driver-popover-next-btn {
+    @apply border-transparent bg-primary text-primary-foreground hover:bg-primary/80;
+  }
+  .driver-popover-arrow-side-left {
+    border-left-color: var(--card);
+  }
+  .driver-popover-arrow-side-right {
+    border-right-color: var(--card);
+  }
+  .driver-popover-arrow-side-top {
+    border-top-color: var(--card);
+  }
+  .driver-popover-arrow-side-bottom {
+    border-bottom-color: var(--card);
+  }
+}

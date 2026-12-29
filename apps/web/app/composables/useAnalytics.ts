@@ -8,6 +8,12 @@ interface AnalyticsEvents {
   comment_created: undefined
   invite_link_copied: undefined
   friend_request_sent: undefined
+  tour_started: { automatic: boolean }
+  tour_finished: undefined
+  // Counted from 1
+  tour_skipped: { step: number }
+  checklist_finished: undefined
+  checklist_hidden: { done: number }
 }
 
 /** `consent` is undefined when there are no analytics, as in development. */

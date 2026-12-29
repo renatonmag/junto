@@ -25,7 +25,7 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
       // Part of the sign-up's transaction, so a new user always has settings and a profile
       onCreate: async (ctx, user) => {
         await createUserSettings(ctx, user._id)
-        await createProfile(ctx, user)
+        await createProfile(ctx, user, true)
       }
     }
   }
