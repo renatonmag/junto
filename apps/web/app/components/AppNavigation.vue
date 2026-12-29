@@ -22,7 +22,7 @@ const route = useRoute()
 const creatingPod = computed(() => /^\/pods\/create(\/|$)/.test(route.path))
 const showDrafts = computed(() => creatingPod.value || route.path === '/pods/drafts')
 
-const linkClass = 'flex items-center gap-2 rounded-md px-2 py-2 md:py-1 text-sm font-semibold whitespace-nowrap outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-sidebar-ring/50'
+const linkClass = 'relative flex items-center gap-2 rounded-md px-2 py-2 md:py-1 text-sm font-semibold whitespace-nowrap outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-sidebar-ring/50'
 </script>
 
 <template>
@@ -30,6 +30,7 @@ const linkClass = 'flex items-center gap-2 rounded-md px-2 py-2 md:py-1 text-sm 
     <!-- In the sidebar, the space for Drafts is kept when it's hidden, so the links don't move -->
     <div class="flex flex-col gap-1 md:h-15">
       <NuxtLink to="/pods/create" :class="[linkClass, creatingPod && 'bg-foreground/10']" @click="emit('navigate')">
+        <RotatingBorder v-if="!creatingPod" />
         <PlusIcon class="size-4 shrink-0" />
         Create Pod
       </NuxtLink>
@@ -41,6 +42,8 @@ const linkClass = 'flex items-center gap-2 rounded-md px-2 py-2 md:py-1 text-sm 
     <ul class="flex flex-col gap-1">
       <li v-for="link in links" :key="link.to">
         <NuxtLink :to="link.to" :class="linkClass" active-class="bg-foreground/10" @click="emit('navigate')">
+          <!-- On the Create Pod page, the line moves here from Create Pod -->
+          <RotatingBorder v-if="creatingPod && link.to === '/pods'" />
           <component :is="link.icon" class="size-4 shrink-0" />
           {{ link.label }}
           <NavCount v-if="link.to === '/friends'" :count="requests" singular="request" plural="requests" />
