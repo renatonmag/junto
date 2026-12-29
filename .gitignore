@@ -15,4 +15,4 @@ dist
 .vscode/*
 !.vscode/extensions.json
 .claude/settings.local.json
-assets/
+/assets/
