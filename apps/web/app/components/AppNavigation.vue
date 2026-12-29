@@ -22,6 +22,13 @@ const route = useRoute()
 const creatingPod = computed(() => /^\/pods\/create(\/|$)/.test(route.path))
 const showDrafts = computed(() => creatingPod.value || route.path === '/pods/drafts')
 
+// The rotating line is on Create Pod, or on Discover pods while on the Create Pod page. It moves two seconds after the page changes
+const lineOnDiscover = ref(creatingPod.value)
+watch(creatingPod, (creating, _, onCleanup) => {
+  const timer = setTimeout(() => { lineOnDiscover.value = creating }, 2000)
+  onCleanup(() => clearTimeout(timer))
+})
+
 const linkClass = 'relative flex items-center gap-2 rounded-md px-2 py-2 md:py-1 text-sm font-semibold whitespace-nowrap outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-sidebar-ring/50'
 </script>
 
@@ -30,7 +37,7 @@ const linkClass = 'relative flex items-center gap-2 rounded-md px-2 py-2 md:py-1
     <!-- In the sidebar, the space for Drafts is kept when it's hidden, so the links don't move -->
     <div class="flex flex-col gap-1 md:h-15">
       <NuxtLink to="/pods/create" data-tour="create-pod" :class="[linkClass, creatingPod && 'bg-foreground/10']" @click="emit('navigate')">
-        <RotatingBorder v-if="!creatingPod" />
+        <RotatingBorder v-if="!lineOnDiscover" />
         <PlusIcon class="size-4 shrink-0" />
         Create Pod
       </NuxtLink>
@@ -42,8 +49,7 @@ const linkClass = 'relative flex items-center gap-2 rounded-md px-2 py-2 md:py-1
     <ul class="flex flex-col gap-1">
       <li v-for="link in links" :key="link.to">
         <NuxtLink :to="link.to" :data-tour="link.tour" :class="linkClass" active-class="bg-foreground/10" @click="emit('navigate')">
-          <!-- On the Create Pod page, the line moves here from Create Pod -->
-          <RotatingBorder v-if="creatingPod && link.to === '/pods'" />
+          <RotatingBorder v-if="lineOnDiscover && link.to === '/pods'" />
           <component :is="link.icon" class="size-4 shrink-0" />
           {{ link.label }}
           <NavCount v-if="link.to === '/friends'" :count="requests" singular="request" plural="requests" />
