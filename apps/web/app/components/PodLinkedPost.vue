@@ -11,7 +11,7 @@ const { data: post, error } = useConvexQuery(api.posts.getPost, { podId: props.p
 
 <template>
   <Dialog v-if="post || post === null || error" :open="true" @update:open="emit('close')">
-    <PodPostContent v-if="post" :title="post.title" :text="post.text" :author="post.author" :created-at="post._creationTime" />
+    <PodPostContent v-if="post" :pod-id="podId" :post-id="post._id" :title="post.title" :text="post.text" :author="post.author" :created-at="post._creationTime" />
     <DialogContent v-else>
       <DialogHeader>
         <DialogTitle>{{ error ? 'Could not load this post' : 'Post not found' }}</DialogTitle>

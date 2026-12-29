@@ -127,17 +127,32 @@ export default defineSchema({
   })
     .index('by_pod', ['podId']),
 
+  // What participants write under a post
+  comments: defineTable({
+    // The post's pod
+    podId: v.id('pods'),
+    postId: v.id('posts'),
+    // Better Auth user ID (identity.subject)
+    authorId: v.string(),
+    // Markdown
+    text: v.string()
+  })
+    .index('by_pod', ['podId'])
+    .index('by_post', ['postId']),
+
   // What happened in a user's pods. Each person who is told has their own document
   notifications: defineTable({
     // Better Auth user ID (identity.subject) of the person who is told
     userId: v.string(),
-    type: v.union(v.literal('post'), v.literal('join'), v.literal('joinRequest'), v.literal('accepted'), v.literal('moderator'), v.literal('removed'), v.literal('podDeleted')),
+    type: v.union(v.literal('post'), v.literal('comment'), v.literal('join'), v.literal('joinRequest'), v.literal('accepted'), v.literal('moderator'), v.literal('removed'), v.literal('podDeleted')),
     // Better Auth user ID of the person who did it
     actorId: v.string(),
     // Unset for `podDeleted`. The others are deleted with their pod
     podId: v.optional(v.id('pods')),
-    // Only for `post`. Deleted with its post
+    // Only for `post` and `comment`. Deleted with its post
     postId: v.optional(v.id('posts')),
+    // Only for `comment`. Deleted with its comment
+    commentId: v.optional(v.id('comments')),
     // Only for `podDeleted`. The others show the pod's current title
     podTitle: v.optional(v.string()),
     // Unset until the user sees it
@@ -148,20 +163,33 @@ export default defineSchema({
     .index('by_user_and_pod_and_seen_at', ['userId', 'podId', 'seenAt'])
     .index('by_pod', ['podId'])
     .index('by_post', ['postId'])
+    .index('by_comment', ['commentId'])
     .index('by_seen_at', ['seenAt']),
 
-  // Images uploaded for a pod: its own image, and those in its description
+  // Images uploaded for a pod: its own image, and those in its description, posts and comments
   podImages: defineTable({
     podId: v.id('pods'),
     storageId: v.id('_storage'),
     // As it appears in the Markdown
     url: v.string(),
-    // Set while the pod doesn't use the image. See deleteUnusedImages
+    // Set while nothing in the pod uses the image. See deleteUnusedImages
     unusedSince: v.optional(v.number())
   })
-    .index('by_pod', ['podId'])
+    .index('by_pod_and_url', ['podId', 'url'])
     .index('by_storage_id', ['storageId'])
     .index('by_unused_since', ['unusedSince']),
+
+  // Which posts and comments have an image. The pod's own image and description aren't in here
+  imageUses: defineTable({
+    imageId: v.id('podImages'),
+    podId: v.id('pods'),
+    postId: v.id('posts'),
+    // Unset when the image is in the post itself
+    commentId: v.optional(v.id('comments'))
+  })
+    .index('by_image', ['imageId'])
+    .index('by_pod', ['podId'])
+    .index('by_post_and_comment', ['postId', 'commentId']),
 
   // The correctly spelled words, in order and packed together. See scripts/loadDictionary.ts,
   // which fills this table and the next one

@@ -10,6 +10,7 @@ import { Spinner } from '@/components/ui/spinner'
 
 // The menu of a post, for its author and for those who moderate the pod
 const props = defineProps<{
+  podId: string
   postId: Id<'posts'>
   podTitle: string
   title: string
@@ -88,6 +89,7 @@ async function confirmDelete() {
         v-model:title="newTitle"
         v-model:text="newText"
         action="editing a post in"
+        :pod-id="podId"
         :pod-title="podTitle"
         submit-label="Save"
         :pending="isUpdating"

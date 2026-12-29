@@ -41,6 +41,11 @@ export async function getPublicUser(ctx: QueryCtx | MutationCtx, userId: string)
   return { name: user.name, image: user.image ?? null, handle: profile?.handle ?? null }
 }
 
+/** The public users with these IDs, which can repeat, by ID. */
+export async function getPublicUsers(ctx: QueryCtx | MutationCtx, userIds: string[]) {
+  return new Map(await Promise.all([...new Set(userIds)].map(async id => [id, await getPublicUser(ctx, id)] as const)))
+}
+
 /** Whether nobody else has this normalized handle. In a mutation this can't race: Convex mutations are serializable. */
 async function isAvailable(ctx: QueryCtx | MutationCtx, handle: string, userId: string) {
   const profile = await findProfileByHandle(ctx, handle)

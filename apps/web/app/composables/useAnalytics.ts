@@ -5,6 +5,7 @@ interface AnalyticsEvents {
   // Only with an invite. Others ask first
   pod_joined: { invited: boolean }
   post_created: undefined
+  comment_created: undefined
   invite_link_copied: undefined
   friend_request_sent: undefined
 }

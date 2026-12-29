@@ -8,6 +8,7 @@ import { hasMarkdownContent, MAX_POST_TITLE_LENGTH } from '~~/convex/podRules'
 const props = defineProps<{
   // What the user is doing, between their name and the pod's title
   action: string
+  podId: string
   podTitle: string
   submitLabel: string
   pending: boolean
@@ -23,6 +24,7 @@ const text = defineModel<string>('text', { required: true })
 
 const { user } = useUserSession()
 
+const uploading = ref(false)
 const complete = computed(() => title.value.trim() !== '' && hasMarkdownContent(text.value))
 
 const message = computed(() => isConvexError(props.error, 'TOO_LONG')
@@ -50,7 +52,7 @@ const message = computed(() => isConvexError(props.error, 'TOO_LONG')
       placeholder="Title"
       class="w-full min-w-0 bg-transparent font-heading text-2xl font-semibold text-foreground outline-none placeholder:text-muted-foreground"
     >
-    <MarkdownEditor v-model="text" class="min-w-0" label="Post text" placeholder="Write something..." compact />
+    <MarkdownEditor v-model="text" v-model:uploading="uploading" class="min-w-0" label="Post text" placeholder="Write something..." size="dialog" :pod-id="podId" />
     <FormAlert v-if="error" type="error" :message="message" />
     <DialogFooter>
       <DialogClose as-child>
@@ -58,7 +60,7 @@ const message = computed(() => isConvexError(props.error, 'TOO_LONG')
           Cancel
         </Button>
       </DialogClose>
-      <Button type="button" :disabled="!complete || pending" @click="emit('submit')">
+      <Button type="button" :disabled="!complete || uploading || pending" @click="emit('submit')">
         <Spinner v-if="pending" />
         {{ submitLabel }}
       </Button>

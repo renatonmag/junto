@@ -170,22 +170,26 @@ export const deletePodContents = internalMutation({
   args: { podId: v.id('pods') },
   handler: async (ctx, { podId }) => {
     const posts = await ctx.db.query('posts').withIndex('by_pod', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
+    const comments = await ctx.db.query('comments').withIndex('by_pod', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
     const members = await ctx.db.query('podMembers').withIndex('by_pod_and_user', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
     const mutes = await ctx.db.query('mutedPods').withIndex('by_pod_and_user', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
     const notifications = await ctx.db.query('notifications').withIndex('by_pod', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
     const invites = await ctx.db.query('podInvites').withIndex('by_pod_and_creator', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
     const joinRequests = await ctx.db.query('podJoinRequests').withIndex('by_pod', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
+    const imageUses = await ctx.db.query('imageUses').withIndex('by_pod', q => q.eq('podId', podId)).take(CLEANUP_BATCH_SIZE)
     const images = await podImages(ctx, podId).take(CLEANUP_BATCH_SIZE)
 
     for (const post of posts) await ctx.db.delete('posts', post._id)
+    for (const comment of comments) await ctx.db.delete('comments', comment._id)
     for (const member of members) await ctx.db.delete('podMembers', member._id)
     for (const mute of mutes) await ctx.db.delete('mutedPods', mute._id)
     for (const notification of notifications) await ctx.db.delete('notifications', notification._id)
     for (const invite of invites) await ctx.db.delete('podInvites', invite._id)
     for (const request of joinRequests) await ctx.db.delete('podJoinRequests', request._id)
+    for (const use of imageUses) await ctx.db.delete('imageUses', use._id)
     for (const image of images) await deleteImage(ctx, image)
 
-    if ([posts, members, mutes, notifications, invites, joinRequests, images].some(batch => batch.length === CLEANUP_BATCH_SIZE)) {
+    if ([posts, comments, members, mutes, notifications, invites, joinRequests, imageUses, images].some(batch => batch.length === CLEANUP_BATCH_SIZE)) {
       await ctx.scheduler.runAfter(0, internal.podSettings.deletePodContents, { podId })
     }
   }

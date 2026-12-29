@@ -1,11 +1,13 @@
 import type { MutationCtx, QueryCtx } from './_generated/server'
 import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
-import { mutation, query } from './_generated/server'
-import { deletePostNotifications, notifyPost } from './notify'
+import { internal } from './_generated/api'
+import { internalMutation, mutation, query } from './_generated/server'
+import { deleteImageUse, saveImageUses } from './images'
+import { notifyPost } from './notify'
 import { hasMarkdownContent, MAX_POST_TEXT_LENGTH, MAX_POST_TITLE_LENGTH } from './podRules'
-import { canModerate, findActivePod, isParticipant, requireUserId } from './pods'
-import { getPublicUser } from './profiles'
+import { canModerate, CLEANUP_BATCH_SIZE, findActivePod, isParticipant, requireUserId } from './pods'
+import { getPublicUser, getPublicUsers } from './profiles'
 
 /** The user and an active pod they are in. Throws when they aren't: posts are only for participants. */
 export async function requireParticipant(ctx: QueryCtx | MutationCtx, podId: string) {
@@ -32,6 +34,7 @@ export const createPost = mutation({
   handler: async (ctx, { podId, title, text }) => {
     const { userId, pod } = await requireParticipant(ctx, podId)
     const postId = await ctx.db.insert('posts', { podId: pod._id, authorId: userId, ...validatePost(title, text) })
+    await saveImageUses(ctx, pod, postId, undefined, text)
     await notifyPost(ctx, pod, userId, postId)
   }
 })
@@ -43,9 +46,10 @@ export const updatePost = mutation({
     await requireUserId(ctx)
     const post = await ctx.db.get('posts', postId)
     if (!post) throw new ConvexError({ code: 'NOT_FOUND' })
-    const { userId } = await requireParticipant(ctx, post.podId)
+    const { userId, pod } = await requireParticipant(ctx, post.podId)
     if (post.authorId !== userId) throw new ConvexError({ code: 'FORBIDDEN' })
     await ctx.db.patch('posts', post._id, validatePost(title, text))
+    await saveImageUses(ctx, pod, post._id, undefined, text)
   }
 })
 
@@ -60,7 +64,26 @@ export const deletePost = mutation({
     const { userId, pod } = await requireParticipant(ctx, post.podId)
     if (post.authorId !== userId && !await canModerate(ctx, pod, userId)) throw new ConvexError({ code: 'FORBIDDEN' })
     await ctx.db.delete('posts', post._id)
-    await deletePostNotifications(ctx, post._id)
+    // There can be too many to delete at once
+    await ctx.scheduler.runAfter(0, internal.posts.deletePostContents, { postId: post._id })
+  }
+})
+
+/** Deletes what a deleted post leaves behind, in batches: its comments, the notifications about it and them, and the uses of images in it and in them. */
+export const deletePostContents = internalMutation({
+  args: { postId: v.id('posts') },
+  handler: async (ctx, { postId }) => {
+    const comments = await ctx.db.query('comments').withIndex('by_post', q => q.eq('postId', postId)).take(CLEANUP_BATCH_SIZE)
+    const notifications = await ctx.db.query('notifications').withIndex('by_post', q => q.eq('postId', postId)).take(CLEANUP_BATCH_SIZE)
+    const imageUses = await ctx.db.query('imageUses').withIndex('by_post_and_comment', q => q.eq('postId', postId)).take(CLEANUP_BATCH_SIZE)
+
+    for (const comment of comments) await ctx.db.delete('comments', comment._id)
+    for (const notification of notifications) await ctx.db.delete('notifications', notification._id)
+    for (const use of imageUses) await deleteImageUse(ctx, await ctx.db.get('pods', use.podId), use)
+
+    if ([comments, notifications, imageUses].some(batch => batch.length === CLEANUP_BATCH_SIZE)) {
+      await ctx.scheduler.runAfter(0, internal.posts.deletePostContents, { postId })
+    }
   }
 })
 
@@ -76,8 +99,7 @@ export const listPosts = query({
       .paginate(paginationOpts)
 
     const isModerating = await canModerate(ctx, pod, userId)
-    const authorIds = [...new Set(posts.page.map(post => post.authorId))]
-    const authors = new Map(await Promise.all(authorIds.map(async id => [id, await getPublicUser(ctx, id)] as const)))
+    const authors = await getPublicUsers(ctx, posts.page.map(post => post.authorId))
     return {
       ...posts,
       page: posts.page.map(({ _id, _creationTime, authorId, title, text }) => ({
@@ -103,6 +125,7 @@ export const getPost = query({
     const post = id && await ctx.db.get('posts', id)
     if (!post || post.podId !== pod._id) return null
     return {
+      _id: post._id,
       _creationTime: post._creationTime,
       title: post.title,
       text: post.text,

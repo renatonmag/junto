@@ -33,6 +33,9 @@ const link = computed(() => {
         <template v-if="notification.type === 'post'">
           posted “{{ notification.postTitle }}” in
         </template>
+        <template v-else-if="notification.type === 'comment'">
+          commented on your post “{{ notification.postTitle }}” in
+        </template>
         <template v-else-if="notification.type === 'join'">
           joined
         </template>

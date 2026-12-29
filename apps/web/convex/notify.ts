@@ -4,7 +4,7 @@ import type { MutationCtx, QueryCtx } from './_generated/server'
 // Creates and removes notifications when something happens in a pod. What the
 // web app calls is in notifications.ts
 
-type Notification = Pick<Doc<'notifications'>, 'type' | 'podId' | 'actorId' | 'postId' | 'podTitle'>
+type Notification = Pick<Doc<'notifications'>, 'type' | 'podId' | 'actorId' | 'postId' | 'commentId' | 'podTitle'>
 
 export function findMute(ctx: QueryCtx | MutationCtx, podId: Id<'pods'>, userId: string) {
   return ctx.db
@@ -33,6 +33,12 @@ async function notifyOthers(ctx: MutationCtx, pod: Doc<'pods'>, actorId: string,
 
 export function notifyPost(ctx: MutationCtx, pod: Doc<'pods'>, authorId: string, postId: Id<'posts'>) {
   return notifyOthers(ctx, pod, authorId, { type: 'post', podId: pod._id, actorId: authorId, postId })
+}
+
+/** Tells a post's author, who has to be in the pod, that someone else commented on it. */
+export async function notifyComment(ctx: MutationCtx, pod: Doc<'pods'>, post: Doc<'posts'>, actorId: string, commentId: Id<'comments'>) {
+  if (post.authorId === actorId) return
+  await notify(ctx, pod._id, post.authorId, { type: 'comment', podId: pod._id, actorId, postId: post._id, commentId })
 }
 
 export function notifyJoin(ctx: MutationCtx, pod: Doc<'pods'>, userId: string) {
@@ -73,12 +79,12 @@ export function notifyPodDeleted(ctx: MutationCtx, pod: Doc<'pods'>) {
   return notifyOthers(ctx, pod, pod.ownerId, { type: 'podDeleted', actorId: pod.ownerId, podTitle: pod.title })
 }
 
-/** Deletes the notifications about a post. */
-export async function deletePostNotifications(ctx: MutationCtx, postId: Id<'posts'>) {
-  // At most one per participant
+/** Deletes the notifications about a comment. */
+export async function deleteCommentNotifications(ctx: MutationCtx, commentId: Id<'comments'>) {
+  // At most one, for the post's author
   const notifications = await ctx.db
     .query('notifications')
-    .withIndex('by_post', q => q.eq('postId', postId))
+    .withIndex('by_comment', q => q.eq('commentId', commentId))
     .collect()
   for (const notification of notifications) await ctx.db.delete('notifications', notification._id)
 }

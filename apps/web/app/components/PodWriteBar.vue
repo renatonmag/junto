@@ -4,7 +4,6 @@ import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 
 const props = defineProps<{ podId: string, podTitle: string }>()
 
-const { user } = useUserSession()
 const { track } = useAnalytics()
 const { mutate: createPost, error, isPending } = useConvexMutation(api.posts.createPost)
 const open = ref(false)
@@ -34,14 +33,16 @@ async function post() {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogTrigger class="flex w-full items-center gap-3 rounded-xl bg-card px-4 py-2 text-left text-muted-foreground shadow-xs ring-1 ring-foreground/10 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
-      <UserAvatar v-if="user" :name="user.name" :image="user.image" aria-hidden="true" />
-      Write something
+    <DialogTrigger as-child>
+      <WriteBar>
+        Write something
+      </WriteBar>
     </DialogTrigger>
     <PodPostForm
       v-model:title="title"
       v-model:text="text"
       action="posting in"
+      :pod-id="podId"
       :pod-title="podTitle"
       submit-label="Post"
       :pending="isPending"

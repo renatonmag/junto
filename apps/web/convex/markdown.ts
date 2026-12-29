@@ -28,6 +28,15 @@ export function markdownExcerpt(markdown: string, maxLength = EXCERPT_LENGTH) {
     .trim(), maxLength)
 }
 
+// ![alt](url), where the URL can be in <>, or have parentheses in pairs
+const IMAGE = /(?<!\\)!\[(?:\\.|[^[\]\\])*\]\((?:<([^<>\n]*)>|((?:\\.|\([^\s()]*\)|[^\s()\\<])+))/g
+
+/** The URLs of the images in the Markdown, in order and without duplicates. */
+export function markdownImages(markdown: string) {
+  const urls = Array.from(markdown.matchAll(IMAGE), ([, bracketed, plain]) => (bracketed ?? plain ?? '').replace(/\\([!-/:-@[-`{-~])/g, '$1'))
+  return [...new Set(urls)].filter(url => url !== '')
+}
+
 /** Run twice to also remove emphasis inside emphasis. */
 function removeEmphasis(text: string) {
   return text

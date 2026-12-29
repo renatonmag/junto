@@ -9,6 +9,7 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as comments from "../comments.js";
 import type * as crons from "../crons.js";
 import type * as dictionary from "../dictionary.js";
 import type * as dictionaryRules from "../dictionaryRules.js";
@@ -39,6 +40,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  comments: typeof comments;
   crons: typeof crons;
   dictionary: typeof dictionary;
   dictionaryRules: typeof dictionaryRules;
