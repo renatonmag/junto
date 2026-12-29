@@ -9,7 +9,11 @@ interface Props {
 const { class: className } = Astro.props
 ---
 
-<section aria-label="Try creating a pod" class:list={['flex min-h-0 flex-col', className]}>
+<!-- The demo has its own fonts, instead of the ones of the rest of the page -->
+<section
+  aria-label="Try creating a pod"
+  class:list={["flex min-h-0 flex-col font-sans [--font-heading:'Raleway',sans-serif] [--font-sans:'Inter',sans-serif]", className]}
+>
   <!--
     The newest pod is at the bottom, next to the button. Older ones move up and out of view.
     contain-size: the list fills the height it gets, and never makes the page taller

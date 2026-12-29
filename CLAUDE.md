@@ -14,7 +14,7 @@ planned, and will also live under `apps/`.
   - Nuxt 4, Vue 3, TypeScript 6
   - Tailwind CSS 4 through `@tailwindcss/vite`. There is no `tailwind.config`; the theme is in `app/assets/css/tailwind.css`
   - shadcn-vue on Reka UI: Vega style, "mist" base colour, Lucide icons (`components.json`)
-  - Fonts: Inter for text, Raleway for headings (`font-heading`)
+  - Font: Bricolage Grotesque, for text and headings (`font-heading`)
   - Convex through `nuxt-convex`, for the database and backend functions (`convex/`)
   - Better Auth (email and password, Google), running inside Convex as the `@convex-dev/better-auth` component
 - **Landing page (`apps/landing`, `@junto/landing`):**
