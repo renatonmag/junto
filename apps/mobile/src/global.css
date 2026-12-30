@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+@import 'uniwind';
+@import 'tw-animate-css';
+
+/* Same values as the .dark theme in apps/web/app/assets/css/tailwind.css. The app
+   is always dark, so there is no light theme. constants/theme.ts has the same
+   colours for the places that can't use class names */
+@theme static {
+  --color-background: oklch(0.148 0.004 228.8);
+  --color-foreground: oklch(0.987 0.002 197.1);
+  --color-card: oklch(0.218 0.008 223.9);
+  --color-card-foreground: oklch(0.987 0.002 197.1);
+  --color-popover: oklch(0.218 0.008 223.9);
+  --color-popover-foreground: oklch(0.987 0.002 197.1);
+  --color-primary: oklch(0.925 0.005 214.3);
+  --color-primary-foreground: oklch(0.218 0.008 223.9);
+  --color-secondary: oklch(0.275 0.011 216.9);
+  --color-secondary-foreground: oklch(0.987 0.002 197.1);
+  --color-muted: oklch(0.275 0.011 216.9);
+  --color-muted-foreground: oklch(0.723 0.014 214.4);
+  --color-accent: oklch(0.275 0.011 216.9);
+  --color-accent-foreground: oklch(0.987 0.002 197.1);
+  --color-destructive: oklch(0.704 0.191 22.216);
+  --color-border: oklch(1 0 0 / 10%);
+  --color-input: oklch(1 0 0 / 15%);
+  --color-ring: oklch(0.56 0.021 213.5);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --radius-3xl: 22px;
+  --radius-4xl: 26px;
+
+  --spacing-hairline: hairlineWidth();
+
+  /* React Native needs one font family per weight, so font-medium, font-semibold
+     and font-bold set the family instead of the weight */
+  --font-sans: 'BricolageGrotesque_400Regular';
+  --font-normal: 'BricolageGrotesque_400Regular';
+  --font-medium: 'BricolageGrotesque_500Medium';
+  --font-semibold: 'BricolageGrotesque_600SemiBold';
+  --font-bold: 'BricolageGrotesque_700Bold';
+  --font-extrabold: 'BricolageGrotesque_700Bold';
+  --font-mono: 'monospace';
+}
+
+@layer theme {
+  :root {
+    @variant ios {
+      --font-mono: 'Menlo';
+    }
+  }
+}

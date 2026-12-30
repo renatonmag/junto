@@ -13,6 +13,7 @@
   "scripts": {
     "dev:web": "pnpm --filter @junto/web dev",
     "dev:landing": "pnpm --filter @junto/landing dev",
+    "dev:mobile": "pnpm --filter @junto/mobile dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck"
   },

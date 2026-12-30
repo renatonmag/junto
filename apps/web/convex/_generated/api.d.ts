@@ -22,6 +22,7 @@ import type * as markdown from "../markdown.js";
 import type * as notifications from "../notifications.js";
 import type * as notify from "../notify.js";
 import type * as onboarding from "../onboarding.js";
+import type * as openMobileApp from "../openMobileApp.js";
 import type * as podInvites from "../podInvites.js";
 import type * as podJoinRequests from "../podJoinRequests.js";
 import type * as podPresence from "../podPresence.js";
@@ -56,6 +57,7 @@ declare const fullApi: ApiFromModules<{
   notifications: typeof notifications;
   notify: typeof notify;
   onboarding: typeof onboarding;
+  openMobileApp: typeof openMobileApp;
   podInvites: typeof podInvites;
   podJoinRequests: typeof podJoinRequests;
   podPresence: typeof podPresence;

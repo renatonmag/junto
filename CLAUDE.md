@@ -3,8 +3,7 @@
 Junto is a social network where like-minded people create and join groups,
 called **pods**. A pod can be about any subject.
 
-pnpm monorepo with the web app and an Astro landing page. A React Native app is
-planned, and will also live under `apps/`.
+pnpm monorepo with the web app, an Astro landing page and a React Native app.
 
 ## Tech stack
 
@@ -20,6 +19,14 @@ planned, and will also live under `apps/`.
 - **Landing page (`apps/landing`, `@junto/landing`):**
   - Astro 7, static output, TypeScript 6
   - Tailwind CSS 4 through `@tailwindcss/vite`. The theme in `src/styles/global.css` copies the web app's dark colours and fonts; keep them in sync
+- **Mobile app (`apps/mobile`, `@junto/mobile`):**
+  - Expo SDK 58, React Native, Expo Router, TypeScript 6. iOS and Android only
+  - Tailwind CSS 4 through Uniwind (not NativeWind). The theme in `src/global.css` copies the web app's dark colours and fonts, and `src/constants/theme.ts` has the same colours as hex; keep them in sync
+  - React Native Reusables (shadcn for React Native, `components.json`) in `src/components/ui`, with Lucide icons through `ui/icon`
+  - `font-medium`, `font-semibold` and `font-bold` set the font family, not the weight. Merge classes with `cn`, and use `Text` from `ui/text`, which sets the font
+  - Uses the web app's Convex backend: import `api` from `@junto/web/convex/_generated/api`
+  - Better Auth client in `src/lib/auth-client.ts`. It calls Convex's site URL directly, without Nuxt's proxy
+  - Native Google sign-in in `src/lib/google.ts`, so the app needs a development build and doesn't run in Expo Go
 
 ## Convex and auth
 
@@ -29,6 +36,8 @@ planned, and will also live under `apps/`.
 - In pages, use `useSignIn`, `useSignUp`, `useSignOut` and `useConvexQuery`, and import `api` from `#convex/api`.
 - In Convex functions, take the user from `ctx.auth.getUserIdentity()`, never from an argument. Public functions can be called by anyone, so check auth in each one.
 - `BETTER_AUTH_SECRET`, `SITE_URL`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set on the Convex deployment (`convex env set`), not in Nuxt's `.env`.
+- The base URL of Better Auth depends on the request: `SITE_URL` for the web app, Convex's site URL for the mobile app.
+- React is pinned to one version in `pnpm-workspace.yaml`, for the mobile app. Change it when upgrading Expo.
 - `convex/_generated` is committed. `dev:convex` regenerates it; don't edit it by hand.
 
 ## Commands
@@ -38,9 +47,13 @@ Run from the repo root. Use pnpm, not npm: npm fails here on the Node version ch
 ```bash
 pnpm dev:web      # dev server on http://localhost:3000
 pnpm dev:landing  # landing page on http://localhost:4321
+pnpm dev:mobile   # Expo dev server (Metro) on http://localhost:8081, for the installed app
+pnpm --filter @junto/mobile android   # build and install the Android app; only after native changes
 pnpm build
 pnpm typecheck
 pnpm --filter @junto/web exec shadcn-vue add <component>
+pnpm -C apps/mobile dlx @react-native-reusables/cli@latest add <component>   # copies it to src/components/ui
+pnpm --filter @junto/mobile exec expo install <package>   # not pnpm add: picks the version for the SDK
 pnpm --filter @junto/web dev:convex   # push functions and regenerate types; run next to dev:web
 ```
 
