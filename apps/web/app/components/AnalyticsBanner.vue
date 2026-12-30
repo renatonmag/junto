@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 const { consent, answer } = useAnalytics()
 </script>
 
-<!-- Same banner as AnalyticsBanner.astro in the landing page -->
+<!-- Like AnalyticsBanner.astro in the landing page, which has no Decline -->
 <template>
   <!-- On small screens, above the bar of AppSidebar -->
   <section

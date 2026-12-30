@@ -1,11 +1,8 @@
 ---
 import { PUBLIC_APP_URL } from 'astro:env/client'
-
-const buttonClass =
-  'h-9 rounded-md border border-input bg-input/30 px-2.5 font-medium outline-none hover:bg-input/50 focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px'
 ---
 
-<!-- Same banner as AnalyticsBanner.vue in the web app. Shown by the script, until the visitor answers -->
+<!-- Like AnalyticsBanner.vue in the web app, but without Decline, which is also on the privacy page. Shown by the script, until the visitor answers -->
 <section
   id="analytics-banner"
   aria-label="Analytics"
@@ -16,10 +13,12 @@ const buttonClass =
     Can we use cookies to see how people use Juntô? We never record what you write.{' '}
     <a href={new URL('/privacy', PUBLIC_APP_URL).href} class="underline underline-offset-4">Privacy</a>
   </p>
-  <div class="grid grid-cols-2 gap-2">
-    <button type="button" data-answer="decline" class={buttonClass}>Decline</button>
-    <button type="button" data-answer="accept" class={buttonClass}>Accept</button>
-  </div>
+  <button
+    type="button"
+    class="h-9 rounded-md border border-input bg-input/30 px-2.5 font-medium outline-none hover:bg-input/50 focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px"
+  >
+    Accept
+  </button>
 </section>
 
 <script>
@@ -31,11 +30,8 @@ const buttonClass =
 
   if (analytics?.getConsent() === 'pending') banner.hidden = false
 
-  for (const button of banner.querySelectorAll('button')) {
-    button.addEventListener('click', () => {
-      if (button.dataset.answer === 'accept') analytics?.accept()
-      else analytics?.decline()
-      banner.hidden = true
-    })
-  }
+  banner.querySelector('button')!.addEventListener('click', () => {
+    analytics?.accept()
+    banner.hidden = true
+  })
 </script>
