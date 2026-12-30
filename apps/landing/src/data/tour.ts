@@ -44,9 +44,9 @@ export const tourSteps: TourStep[] = [
     description: 'The pods you created and joined are here. Open one to read and write posts.'
   },
   {
-    label: 'Your first steps',
-    statement: 'Four small things to do, and you know your way around.',
-    detail: 'The list keeps track of what you have done. You can hide it whenever you like.',
+    label: 'Send a message',
+    statement: 'Met someone you get along with? Write to them, just the two of you.',
+    detail: 'You don\'t have to be friends first. If someone new writes to you, you choose whether to accept the conversation.',
     target: 'checklist',
     title: 'Your first steps',
     description: 'These tick themselves off as you go. To see this tour again, choose "Show me around" in your account menu.'

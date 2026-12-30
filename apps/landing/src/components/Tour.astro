@@ -3,6 +3,7 @@ import { Image } from 'astro:assets'
 import { PUBLIC_APP_URL } from 'astro:env/client'
 import createPod from '../images/create-pod.png'
 import discoverPods from '../images/discover-pods.png'
+import message from '../images/message.png'
 import post from '../images/post.png'
 import welcome from '../images/welcome.png'
 import { tourSteps } from '../data/tour'
@@ -36,6 +37,13 @@ const screenshots = [
     alt: 'Writing a post in the pod "Tabletop RPG night": its title is "When is the game?", and its text "I have weekends free!"',
     // Higher up, so that its buttons are above the fade
     class: '-top-20 -left-1/4 w-3/2 max-sm:-left-28 max-sm:min-w-2xl'
+  },
+  {
+    step: 4,
+    src: message,
+    alt: 'The Messages window: a list of conversations next to the open one, where someone wrote "Heeey man" and got the answer "Suuup".',
+    // Cuts off the page around the window. On narrow screens it shows the open conversation, on the right
+    class: '-top-4 -left-[2.1%] w-[104.2%] max-sm:-top-3 max-sm:-right-2.5 max-sm:left-auto max-sm:min-w-116'
   }
 ]
 
@@ -46,7 +54,17 @@ const arrowClass = 'tour-arrow relative cursor-pointer disabled:cursor-default d
 
 <!-- The tour that new users get in the web app (useTour.ts), played on a drawing of the app. It moves on by itself until someone takes over -->
 <section id="tour" aria-labelledby="tour-title" class="bg-foreground text-background">
-  <div class="mx-auto max-w-7xl px-6 py-20 sm:px-10 lg:py-28">
+  <!-- Stays at the top of the screen, but only within this section: it scrolls away with it on the way back to the hero -->
+  <div class="sticky top-0 z-10 flex h-18 items-center justify-end bg-foreground px-6 sm:px-10">
+    <a
+      href={new URL('/signup', PUBLIC_APP_URL).href}
+      class="inline-flex h-10 items-center rounded-md bg-black px-4 text-sm font-medium text-white outline-none hover:bg-black/80 focus-visible:ring-3 focus-visible:ring-black/50 active:translate-y-px"
+    >
+      Create Account
+    </a>
+  </div>
+  <!-- Little space at the bottom, so that at the end of the page the tabs are still below the button -->
+  <div class="mx-auto max-w-7xl px-6 pt-4 pb-14 sm:px-10 lg:pt-10">
     <div class="grid gap-x-[8vw] gap-y-5 md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] md:items-baseline">
       <h2 id="tour-title" class="font-heading text-[clamp(2.25rem,5vw,4rem)] leading-[1.05] font-semibold text-balance">
         Juntô shows you around from day one
