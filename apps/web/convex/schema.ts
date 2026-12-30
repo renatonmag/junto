@@ -49,6 +49,41 @@ export default defineSchema({
     .index('by_user_and_friend', ['userId', 'friendId'])
     .index('by_user_and_status', ['userId', 'status']),
 
+  // Private chats between two people. Created with the first message
+  conversations: defineTable({
+    // Better Auth user ID (identity.subject) of the person who wrote first. The other one accepts or declines
+    starterId: v.string(),
+    // Starts as `accepted` between friends
+    status: v.union(v.literal('waiting'), v.literal('accepted'), v.literal('declined'))
+  }),
+
+  // The two people in a conversation, with a document each
+  conversationMembers: defineTable({
+    conversationId: v.id('conversations'),
+    // Better Auth user ID (identity.subject)
+    userId: v.string(),
+    // Better Auth user ID of the other person
+    otherId: v.string(),
+    // Whether the user declined the conversation, which takes it out of their list
+    hidden: v.boolean(),
+    lastMessageAt: v.number(),
+    // How many of the other person's messages the user hasn't read
+    unreadCount: v.number()
+  })
+    .index('by_user_and_other', ['userId', 'otherId'])
+    .index('by_conversation_and_user', ['conversationId', 'userId'])
+    .index('by_user_and_hidden_and_last_message_at', ['userId', 'hidden', 'lastMessageAt'])
+    .index('by_user_and_unread_count', ['userId', 'unreadCount']),
+
+  messages: defineTable({
+    conversationId: v.id('conversations'),
+    // Better Auth user ID (identity.subject)
+    authorId: v.string(),
+    // Plain text
+    text: v.string()
+  })
+    .index('by_conversation', ['conversationId']),
+
   // A draft is a pod that isn't submitted yet, so its ID never changes
   pods: defineTable({
     // Better Auth user ID (identity.subject)

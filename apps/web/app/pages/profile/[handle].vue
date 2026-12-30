@@ -36,7 +36,10 @@ watch(() => myProfile.value?.handle, (newHandle, oldHandle) => {
           {{ profile.friendCount }} {{ profile.friendCount === 1 ? 'friend' : 'friends' }}
         </p>
       </div>
-      <FriendButton v-if="loggedIn" :handle="handle" :name="profile.name" />
+      <div v-if="loggedIn" class="flex flex-wrap items-start gap-2">
+        <FriendButton :handle="handle" :name="profile.name" />
+        <MessageButton :handle="handle" />
+      </div>
     </header>
     <section aria-labelledby="active-pods">
       <h2 id="active-pods" class="mb-4 font-heading text-lg font-semibold">

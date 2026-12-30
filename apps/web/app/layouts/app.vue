@@ -19,5 +19,9 @@ const { loggedIn } = useUserSession()
         <slot />
       </div>
     </main>
+    <!-- Only the browser knows whether it is open -->
+    <ClientOnly>
+      <ChatDock v-if="loggedIn" />
+    </ClientOnly>
   </div>
 </template>

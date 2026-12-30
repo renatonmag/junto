@@ -9,6 +9,8 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as chatRules from "../chatRules.js";
+import type * as chats from "../chats.js";
 import type * as comments from "../comments.js";
 import type * as crons from "../crons.js";
 import type * as dictionary from "../dictionary.js";
@@ -41,6 +43,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  chatRules: typeof chatRules;
+  chats: typeof chats;
   comments: typeof comments;
   crons: typeof crons;
   dictionary: typeof dictionary;
@@ -95,4 +99,5 @@ export declare const internal: FilterApi<
 export declare const components: {
   betterAuth: import("@convex-dev/better-auth/_generated/component.js").ComponentApi<"betterAuth">;
   presence: import("@convex-dev/presence/_generated/component.js").ComponentApi<"presence">;
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
 };
