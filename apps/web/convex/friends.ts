@@ -4,6 +4,7 @@ import type { PaginationOptions } from 'convex/server'
 import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import { mutation, query } from './_generated/server'
+import { acceptWaitingConversation } from './chats'
 import { requireUserId } from './pods'
 import { findProfile, findProfileByHandle, getPublicUser } from './profiles'
 
@@ -18,6 +19,11 @@ function findConnection(ctx: QueryCtx | MutationCtx, userId: string, friendId: s
     .query('friends')
     .withIndex('by_user_and_friend', q => q.eq('userId', userId).eq('friendId', friendId))
     .first()
+}
+
+/** Whether two people are friends. A request isn't enough. */
+export async function areFriends(ctx: QueryCtx | MutationCtx, userId: string, friendId: string) {
+  return (await findConnection(ctx, userId, friendId))?.status === 'friends'
 }
 
 /** The IDs of the user and of the person with this handle. Throws when there is no such person. */
@@ -40,6 +46,7 @@ async function befriend(ctx: MutationCtx, userId: string, friendId: string) {
     if (connection) await ctx.db.patch('friends', connection._id, { status: 'friends' })
     await changeFriendCount(ctx, from, 1)
   }
+  await acceptWaitingConversation(ctx, userId, friendId)
 }
 
 /**

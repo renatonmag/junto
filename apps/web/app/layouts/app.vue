@@ -15,8 +15,13 @@ const { loggedIn } = useUserSession()
         class="mx-auto md:mr-0"
         :class="wide ? 'max-w-5xl md:ml-[max(15rem,calc(50%-32rem))]' : 'max-w-2xl md:ml-[max(15rem,calc(50%-21rem))]'"
       >
+        <GettingStarted v-if="loggedIn" />
         <slot />
       </div>
     </main>
+    <!-- Only the browser knows whether it is open -->
+    <ClientOnly>
+      <ChatDock v-if="loggedIn" />
+    </ClientOnly>
   </div>
 </template>

@@ -26,7 +26,11 @@ export default defineSchema({
     friendCount: v.optional(v.number()),
     // The uploaded picture. Its URL is the image of the Better Auth user. Unset
     // without a picture, or when it came from Google
-    imageStorageId: v.optional(v.id('_storage'))
+    imageStorageId: v.optional(v.id('_storage')),
+    // Set at sign-up, until the tour starts by itself. Unset for those who signed up before it existed
+    tourPending: v.optional(v.boolean()),
+    // Whether the user closed or finished the "Getting started" checklist. Unset means false
+    checklistHidden: v.optional(v.boolean())
   })
     .index('by_user', ['userId'])
     .index('by_handle', ['handle'])
@@ -44,6 +48,41 @@ export default defineSchema({
   })
     .index('by_user_and_friend', ['userId', 'friendId'])
     .index('by_user_and_status', ['userId', 'status']),
+
+  // Private chats between two people. Created with the first message
+  conversations: defineTable({
+    // Better Auth user ID (identity.subject) of the person who wrote first. The other one accepts or declines
+    starterId: v.string(),
+    // Starts as `accepted` between friends
+    status: v.union(v.literal('waiting'), v.literal('accepted'), v.literal('declined'))
+  }),
+
+  // The two people in a conversation, with a document each
+  conversationMembers: defineTable({
+    conversationId: v.id('conversations'),
+    // Better Auth user ID (identity.subject)
+    userId: v.string(),
+    // Better Auth user ID of the other person
+    otherId: v.string(),
+    // Whether the user declined the conversation, which takes it out of their list
+    hidden: v.boolean(),
+    lastMessageAt: v.number(),
+    // How many of the other person's messages the user hasn't read
+    unreadCount: v.number()
+  })
+    .index('by_user_and_other', ['userId', 'otherId'])
+    .index('by_conversation_and_user', ['conversationId', 'userId'])
+    .index('by_user_and_hidden_and_last_message_at', ['userId', 'hidden', 'lastMessageAt'])
+    .index('by_user_and_unread_count', ['userId', 'unreadCount']),
+
+  messages: defineTable({
+    conversationId: v.id('conversations'),
+    // Better Auth user ID (identity.subject)
+    authorId: v.string(),
+    // Plain text
+    text: v.string()
+  })
+    .index('by_conversation', ['conversationId']),
 
   // A draft is a pod that isn't submitted yet, so its ID never changes
   pods: defineTable({
@@ -125,19 +164,35 @@ export default defineSchema({
     // Markdown
     text: v.string()
   })
-    .index('by_pod', ['podId']),
+    .index('by_pod', ['podId'])
+    .index('by_author', ['authorId']),
+
+  // What participants write under a post
+  comments: defineTable({
+    // The post's pod
+    podId: v.id('pods'),
+    postId: v.id('posts'),
+    // Better Auth user ID (identity.subject)
+    authorId: v.string(),
+    // Markdown
+    text: v.string()
+  })
+    .index('by_pod', ['podId'])
+    .index('by_post', ['postId']),
 
   // What happened in a user's pods. Each person who is told has their own document
   notifications: defineTable({
     // Better Auth user ID (identity.subject) of the person who is told
     userId: v.string(),
-    type: v.union(v.literal('post'), v.literal('join'), v.literal('joinRequest'), v.literal('accepted'), v.literal('moderator'), v.literal('removed'), v.literal('podDeleted')),
+    type: v.union(v.literal('post'), v.literal('comment'), v.literal('join'), v.literal('joinRequest'), v.literal('accepted'), v.literal('moderator'), v.literal('removed'), v.literal('podDeleted')),
     // Better Auth user ID of the person who did it
     actorId: v.string(),
     // Unset for `podDeleted`. The others are deleted with their pod
     podId: v.optional(v.id('pods')),
-    // Only for `post`. Deleted with its post
+    // Only for `post` and `comment`. Deleted with its post
     postId: v.optional(v.id('posts')),
+    // Only for `comment`. Deleted with its comment
+    commentId: v.optional(v.id('comments')),
     // Only for `podDeleted`. The others show the pod's current title
     podTitle: v.optional(v.string()),
     // Unset until the user sees it
@@ -148,20 +203,33 @@ export default defineSchema({
     .index('by_user_and_pod_and_seen_at', ['userId', 'podId', 'seenAt'])
     .index('by_pod', ['podId'])
     .index('by_post', ['postId'])
+    .index('by_comment', ['commentId'])
     .index('by_seen_at', ['seenAt']),
 
-  // Images uploaded for a pod: its own image, and those in its description
+  // Images uploaded for a pod: its own image, and those in its description, posts and comments
   podImages: defineTable({
     podId: v.id('pods'),
     storageId: v.id('_storage'),
     // As it appears in the Markdown
     url: v.string(),
-    // Set while the pod doesn't use the image. See deleteUnusedImages
+    // Set while nothing in the pod uses the image. See deleteUnusedImages
     unusedSince: v.optional(v.number())
   })
-    .index('by_pod', ['podId'])
+    .index('by_pod_and_url', ['podId', 'url'])
     .index('by_storage_id', ['storageId'])
     .index('by_unused_since', ['unusedSince']),
+
+  // Which posts and comments have an image. The pod's own image and description aren't in here
+  imageUses: defineTable({
+    imageId: v.id('podImages'),
+    podId: v.id('pods'),
+    postId: v.id('posts'),
+    // Unset when the image is in the post itself
+    commentId: v.optional(v.id('comments'))
+  })
+    .index('by_image', ['imageId'])
+    .index('by_pod', ['podId'])
+    .index('by_post_and_comment', ['postId', 'commentId']),
 
   // The correctly spelled words, in order and packed together. See scripts/loadDictionary.ts,
   // which fills this table and the next one

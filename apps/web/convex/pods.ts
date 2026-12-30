@@ -5,7 +5,7 @@ import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
-import { checkUploadedImage, deleteFile } from './images'
+import { checkUploadedImage, deleteFile, findPodImage, updatePodImageUse } from './images'
 import { markdownExcerpt } from './markdown'
 import { notifyJoin, notifyJoinRequest } from './notify'
 import {
@@ -130,7 +130,7 @@ export function toListItem(pod: Doc<'pods'>) {
 }
 
 export function podImages(ctx: MutationCtx, podId: Id<'pods'>) {
-  return ctx.db.query('podImages').withIndex('by_pod', q => q.eq('podId', podId))
+  return ctx.db.query('podImages').withIndex('by_pod_and_url', q => q.eq('podId', podId))
 }
 
 export async function deleteImage(ctx: MutationCtx, image: Doc<'podImages'>) {
@@ -316,18 +316,11 @@ export async function saveDetails(ctx: MutationCtx, pod: Doc<'pods'>, details: I
 
   const podImageChanged = podImage !== (pod.image ?? null)
   if (!podImageChanged && description === pod.description) return
-  const images = await podImages(ctx, pod._id).collect()
   // Only files uploaded to this pod, not any URL
-  if (podImageChanged && podImage !== null && !images.some(image => image.url === podImage)) {
+  if (podImageChanged && podImage !== null && !await findPodImage(ctx, pod._id, podImage)) {
     throw new ConvexError({ code: 'INVALID_IMAGE' })
   }
-  for (const image of images) {
-    const used = image.url === podImage || description.includes(image.url)
-    const wasUsed = image.unusedSince === undefined
-    if (used !== wasUsed) {
-      await ctx.db.patch('podImages', image._id, { unusedSince: used ? undefined : Date.now() })
-    }
-  }
+  await updatePodImageUse(ctx, pod, { ...pod, ...changes })
 }
 
 /** Throws when an active pod can't have this title, description and tags. */
@@ -379,24 +372,33 @@ export const generateImageUploadUrl = mutation({
   }
 })
 
-/** Adds an uploaded file to the user's own pod or draft and returns its public URL, or null after deleting a file that isn't allowed. */
+/** The user's own pod or draft, or an active pod they are in, or null. */
+async function findPodToUploadTo(ctx: MutationCtx, podId: string) {
+  const userId = await requireUserId(ctx)
+  const ownPod = await findOwnPodOrDraft(ctx, podId)
+  if (ownPod) return ownPod
+  const pod = await findActivePod(ctx, podId)
+  return pod && await isParticipant(ctx, pod, userId) ? pod : null
+}
+
+/** Adds an uploaded file to the user's draft, or to a pod they are in, and returns its public URL, or null after deleting a file that isn't allowed. */
 export const saveImage = mutation({
   args: { podId: v.string(), storageId: v.id('_storage') },
   handler: async (ctx, { podId, storageId }) => {
-    const pod = await findOwnPodOrDraft(ctx, podId)
+    const pod = await findPodToUploadTo(ctx, podId)
     const url = await checkUploadedImage(ctx, storageId)
     if (!url) return null
     if (!pod) {
       await deleteFile(ctx, storageId)
       return null
     }
-    // Unused until a save of the pod contains it
+    // Unused until a save of the pod, a post or a comment contains it
     await ctx.db.insert('podImages', { podId: pod._id, storageId, url, unusedSince: Date.now() })
     return url
   }
 })
 
-/** Deletes images that their pod stopped using a while ago, or never used. Runs daily (crons.ts). */
+/** Deletes images that nothing in their pod has used for a while, or ever. Runs daily (crons.ts). */
 export const deleteUnusedImages = internalMutation({
   args: {},
   handler: async (ctx) => {

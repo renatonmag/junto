@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { InfoIcon, KeyRoundIcon, LogOutIcon, SettingsIcon, ShieldIcon, UserIcon, UserPenIcon } from '@lucide/vue'
+import { CompassIcon, InfoIcon, KeyRoundIcon, LogOutIcon, SettingsIcon, ShieldIcon, UserIcon, UserPenIcon } from '@lucide/vue'
 import { api } from '#convex/api'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
@@ -7,14 +7,23 @@ const { user } = useUserSession()
 const { execute: signOut, status } = useSignOut()
 
 const { data: profile } = useConvexQuery(api.profiles.getMyProfile, {}, { auth: 'required' })
-const editingProfile = ref(false)
+const editingProfile = useEditingProfile()
 const settingsOpen = ref(false)
+
+const startTour = useTour()
+// For new users, once the dialog below is gone
+onMounted(() => {
+  watch(() => !!profile.value?.confirmed && profile.value.tourPending, (pending) => {
+    if (pending) startTour({ automatic: true })
+  }, { immediate: true, flush: 'post' })
+})
 </script>
 
 <template>
   <DropdownMenu v-if="user">
     <DropdownMenuTrigger
       aria-label="Account menu"
+      data-tour="account"
       class="flex min-w-0 items-center gap-2.5 rounded-md p-2 max-sm:p-1 text-left outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-sidebar-ring/50 data-[state=open]:bg-foreground/5 md:-mx-2"
     >
       <UserAvatar :name="user.name" :image="user.image" />
@@ -43,6 +52,10 @@ const settingsOpen = ref(false)
       <DropdownMenuItem @select="settingsOpen = true">
         <SettingsIcon />
         Settings
+      </DropdownMenuItem>
+      <DropdownMenuItem @select="startTour()">
+        <CompassIcon />
+        Show me around
       </DropdownMenuItem>
       <DropdownMenuItem as-child>
         <NuxtLink to="/credits">

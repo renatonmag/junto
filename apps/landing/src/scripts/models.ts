@@ -151,7 +151,7 @@ export function createSkateboard(): Model {
   return { object, still: true }
 }
 
-export const NUMBER_FONT = '700 84px Inter'
+export const NUMBER_FONT = '700 84px "Bricolage Grotesque"'
 
 function numberMaterial(value: number) {
   const canvas = document.createElement('canvas')

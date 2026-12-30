@@ -1,0 +1,116 @@
+---
+import { pods } from '../data/pods'
+import Icon from './Icon.astro'
+
+// A drawing of the web app for Tour: AppSidebar, GettingStarted and a page for each step without a screenshot.
+// On narrow screens the page runs off the edge.
+// Tour lights up the elements with a `data-target`, and shows the page of the current step
+const links = [
+  { label: 'Discover pods', icon: 'compass', target: 'discover', steps: [1] },
+  { label: 'My pods', icon: 'users', target: 'my-pods', steps: [4] },
+  { label: 'Friends', icon: 'friends', target: undefined, steps: [] },
+  { label: 'Notifications', icon: 'bell', target: undefined, steps: [] }
+] as const
+
+const checklist = [
+  { label: 'Add a profile picture', done: true },
+  { label: 'Join or create a pod', done: true },
+  { label: 'Write your first post', hint: 'In one of your pods.' },
+  { label: 'Add a friend', hint: 'Open the profile of someone in a pod.' }
+]
+
+const find = (...titles: string[]) => titles.map((title) => pods.find((pod) => pod.title === title)!)
+const myPods = find('Film camera club', 'Sunday sourdough', 'Balcony gardeners')
+
+const linkClass = 'flex items-center gap-2 rounded-md px-2 py-1.5 font-semibold'
+const pageClass = 'tour-page absolute inset-y-0 left-0 w-full min-w-lg py-8 pr-6 pl-60'
+---
+
+<div aria-hidden="true" class="absolute inset-0 text-[0.8125rem] leading-snug text-foreground select-none">
+  <div class={pageClass} data-steps="4">
+    <p class="text-xl font-semibold">My pods</p>
+    <div class="mt-5 grid gap-5">
+      {myPods.map((pod) => (
+        <div class="flex gap-4">
+          <div
+            class="flex aspect-video w-32 shrink-0 items-center justify-center self-start rounded-md text-3xl font-semibold text-background/60"
+            style={`background: oklch(0.72 0.12 ${(40 + pods.indexOf(pod) * 137) % 360})`}
+          >
+            {pod.title[0]}
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="flex justify-between gap-3 font-semibold">
+              {pod.title}
+              <span class="flex items-center gap-1.5 font-normal text-muted-foreground tabular-nums">
+                <Icon name="users" />
+                {pod.members}/{pod.maxMembers}
+              </span>
+            </p>
+            <p class="mt-1 text-muted-foreground">{pod.description}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <div data-target="checklist" class="absolute top-4 left-3 w-50 rounded-xl bg-card p-3 text-xs ring-1 ring-foreground/10">
+    <p class="flex items-center justify-between text-sm font-semibold">
+      Getting started
+      <Icon name="x" class="size-3.5" />
+    </p>
+    <p class="text-muted-foreground">2 of 4 done</p>
+    <div class="mt-2 grid gap-2">
+      {
+        checklist.map((step) => (
+          <div class:list={['flex gap-2', step.done && 'text-muted-foreground']}>
+            <Icon name={step.done ? 'check' : 'circle'} class="text-muted-foreground" />
+            <p class:list={[step.done ? 'line-through' : 'font-medium']}>
+              {step.label}
+              {step.hint && <span class="block font-normal text-muted-foreground">{step.hint}</span>}
+            </p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="absolute bottom-0 left-0 w-54 rounded-tr-lg bg-card px-3 py-5">
+    <p data-target="create-pod" data-steps="2" class:list={['tour-link', linkClass]}>
+      <Icon name="plus" />
+      Create Pod
+    </p>
+    <div class="mt-5 grid gap-1">
+      {
+        links.map((link) => (
+          <p
+            data-target={link.target}
+            data-steps={link.steps.join(' ')}
+            class:list={['tour-link', linkClass]}
+          >
+            <Icon name={link.icon} />
+            {link.label}
+          </p>
+        ))
+      }
+    </div>
+    <div class="mt-6 flex items-center gap-2.5 px-2">
+      <span class="flex size-8 items-center justify-center rounded-full bg-foreground/10 text-xs">YO</span>
+      <span class="font-semibold">You</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .tour-page {
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+
+  .tour-page[data-active] {
+    opacity: 1;
+  }
+
+  .tour-link[data-active] {
+    background-color: color-mix(in oklab, var(--color-foreground) 10%, transparent);
+  }
+</style>

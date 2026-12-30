@@ -9,6 +9,9 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as chatRules from "../chatRules.js";
+import type * as chats from "../chats.js";
+import type * as comments from "../comments.js";
 import type * as crons from "../crons.js";
 import type * as dictionary from "../dictionary.js";
 import type * as dictionaryRules from "../dictionaryRules.js";
@@ -18,6 +21,7 @@ import type * as images from "../images.js";
 import type * as markdown from "../markdown.js";
 import type * as notifications from "../notifications.js";
 import type * as notify from "../notify.js";
+import type * as onboarding from "../onboarding.js";
 import type * as podInvites from "../podInvites.js";
 import type * as podJoinRequests from "../podJoinRequests.js";
 import type * as podPresence from "../podPresence.js";
@@ -39,6 +43,9 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  chatRules: typeof chatRules;
+  chats: typeof chats;
+  comments: typeof comments;
   crons: typeof crons;
   dictionary: typeof dictionary;
   dictionaryRules: typeof dictionaryRules;
@@ -48,6 +55,7 @@ declare const fullApi: ApiFromModules<{
   markdown: typeof markdown;
   notifications: typeof notifications;
   notify: typeof notify;
+  onboarding: typeof onboarding;
   podInvites: typeof podInvites;
   podJoinRequests: typeof podJoinRequests;
   podPresence: typeof podPresence;
@@ -91,4 +99,5 @@ export declare const internal: FilterApi<
 export declare const components: {
   betterAuth: import("@convex-dev/better-auth/_generated/component.js").ComponentApi<"betterAuth">;
   presence: import("@convex-dev/presence/_generated/component.js").ComponentApi<"presence">;
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
 };

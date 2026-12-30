@@ -27,6 +27,8 @@ export const MAX_JOIN_MESSAGE_LENGTH = 500
 export const MAX_POST_TITLE_LENGTH = 100
 export const MAX_POST_TEXT_LENGTH = 20_000
 
+export const MAX_COMMENT_LENGTH = 5000
+
 /** Whether the Markdown has any content, and not just blank lines (saved as <br />) or empty list items. */
 export function hasMarkdownContent(markdown: string) {
   return markdown

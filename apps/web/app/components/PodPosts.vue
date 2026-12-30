@@ -18,6 +18,7 @@ const { data: posts, status, error, isDone, isLoadingMore, loadMore } = prefetch
     <ul class="grid gap-4">
       <li v-for="post in posts" :key="post._id" class="min-w-0">
         <PodPost
+          :pod-id="podId"
           :post-id="post._id"
           :pod-title="podTitle"
           :title="post.title"

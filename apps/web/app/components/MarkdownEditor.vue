@@ -22,24 +22,32 @@ import { markdownClass, markdownEditorPlugins } from '@/lib/markdown-editor'
 import { POD_IMAGE_TYPES } from '~~/convex/podRules'
 import '@milkdown/prose/view/style/prosemirror.css'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   label: string
   placeholder: string
   // The pod or draft that uploaded images belong to. Without it, images can't be added
   podId?: string
-  // To fit in a dialog: starts small, scrolls when the text gets long, and has no background of its own
-  compact?: boolean
+  // `dialog` and `comment` start small, scroll when the text gets long, and have no background of their own
+  size?: 'page' | 'dialog' | 'comment'
+  // Puts the cursor in the text once the editor is ready
+  autofocus?: boolean
   required?: boolean
-}>()
+}>(), { size: 'page' })
+
+const minHeight = { page: 'min-h-120', dialog: 'min-h-40', comment: 'min-h-20' }
+const container = { page: '', dialog: 'max-h-[45svh] overflow-y-auto', comment: 'max-h-[25svh] overflow-y-auto' }
 
 // Read once, when the editor is created. Later changes from outside are ignored
 const markdown = defineModel<string>({ required: true })
+// Whether an image is still being uploaded, and so isn't in the text yet
+const isUploading = defineModel<boolean>('uploading')
 
 const root = useTemplateRef('root')
 const fileInput = useTemplateRef('fileInput')
 const editor = shallowRef<Editor>()
 const active = ref({ bold: false, italic: false, strike: false, list: null as string | null, link: '' })
 const { upload, uploading, error: uploadError } = useImageUpload(props.podId ?? '')
+watch(uploading, (value) => { isUploading.value = value })
 
 let destroyed = false
 
@@ -55,7 +63,7 @@ onMounted(async () => {
           'aria-label': props.label,
           'aria-required': String(props.required),
           'aria-placeholder': props.placeholder,
-          'class': `${props.compact ? 'min-h-40' : 'min-h-120'} px-3 py-2 outline-none`
+          'class': `${minHeight[props.size]} px-3 py-2 outline-none`
         }
       })
       // Report every change at once; useAutosave does the debouncing
@@ -89,11 +97,15 @@ onMounted(async () => {
 
   await instance.create()
   if (destroyed) await instance.destroy()
-  else editor.value = instance
+  else {
+    editor.value = instance
+    if (props.autofocus) focus()
+  }
 })
 
 onBeforeUnmount(() => {
   destroyed = true
+  isUploading.value = false
   editor.value?.destroy()
   editor.value = undefined
 })
@@ -153,7 +165,7 @@ function removeLink() {
 
 <template>
   <div class="grid gap-2">
-    <div class="rounded-md" :class="!compact && 'bg-muted/50 dark:bg-input/30'">
+    <div class="rounded-md" :class="size === 'page' && 'bg-muted/50 dark:bg-input/30'">
       <!-- Preventing mousedown keeps the focus and the selection in the text -->
       <div role="group" aria-label="Formatting" class="flex justify-center gap-1 border-b border-input p-1" @mousedown.prevent>
         <Button type="button" variant="ghost" size="icon-sm" class="aria-pressed:bg-foreground/10" aria-label="Bold" title="Bold" :aria-pressed="active.bold" :disabled="!editor" @click="run(toggleStrongCommand)">
@@ -190,7 +202,7 @@ function removeLink() {
           Remove
         </Button>
       </form>
-      <div class="relative" :class="compact && 'max-h-[45svh] overflow-y-auto'">
+      <div class="relative" :class="container[size]">
         <!-- Same padding as the text, so it sits where the first line starts -->
         <p v-if="!markdown.trim()" aria-hidden="true" class="pointer-events-none absolute px-3 py-2 text-muted-foreground">
           {{ placeholder }}

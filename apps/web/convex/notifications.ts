@@ -13,7 +13,11 @@ const MAX_COUNTED = 99
 // Counted from when the user saw it. Unseen notifications are never deleted
 const SEEN_LIFETIME = 90 * 24 * 60 * 60 * 1000
 
-/** The user's unseen notifications, oldest first. Only those of one pod when there is a `podId`, which comes from the URL. */
+/**
+ * The user's unseen notifications, oldest first. With a `podId`, which comes from
+ * the URL, only those that the pod's page itself shows: not the ones about
+ * comments, which are inside a post.
+ */
 function unseen(ctx: QueryCtx | MutationCtx, userId: string, podId: string | undefined, before = Infinity) {
   const notifications = ctx.db.query('notifications')
   if (podId === undefined) {
@@ -21,11 +25,13 @@ function unseen(ctx: QueryCtx | MutationCtx, userId: string, podId: string | und
       .eq('userId', userId).eq('seenAt', undefined).lte('_creationTime', before))
   }
   const id = ctx.db.normalizeId('pods', podId)
-  return id && notifications.withIndex('by_user_and_pod_and_seen_at', q => q
-    .eq('userId', userId).eq('podId', id).eq('seenAt', undefined).lte('_creationTime', before))
+  return id && notifications
+    .withIndex('by_user_and_pod_and_seen_at', q => q
+      .eq('userId', userId).eq('podId', id).eq('seenAt', undefined).lte('_creationTime', before))
+    .filter(q => q.neq(q.field('type'), 'comment'))
 }
 
-/** How many notifications the user hasn't seen, as the sidebar shows it: "99+" when there are too many to count. */
+/** How many notifications the user hasn't seen, or how many of those a pod's page shows, as the sidebar shows it: "99+" when there are too many to count. */
 export const countUnseen = query({
   args: { podId: v.optional(v.string()) },
   handler: async (ctx, { podId }) => {
@@ -46,8 +52,9 @@ async function markBatchSeen(ctx: MutationCtx, userId: string, podId: string | u
 }
 
 /**
- * Marks the user's notifications as seen: all of them, or those of one pod they
- * are in. Returns the time they are marked with, or null when they aren't in it.
+ * Marks the user's notifications as seen: all of them, or those that the page of
+ * a pod they are in shows. Returns the time they are marked with, or null when
+ * they aren't in the pod.
  */
 export const markSeen = mutation({
   args: { podId: v.optional(v.string()) },

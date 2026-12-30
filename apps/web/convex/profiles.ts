@@ -41,6 +41,11 @@ export async function getPublicUser(ctx: QueryCtx | MutationCtx, userId: string)
   return { name: user.name, image: user.image ?? null, handle: profile?.handle ?? null }
 }
 
+/** The public users with these IDs, which can repeat, by ID. */
+export async function getPublicUsers(ctx: QueryCtx | MutationCtx, userIds: string[]) {
+  return new Map(await Promise.all([...new Set(userIds)].map(async id => [id, await getPublicUser(ctx, id)] as const)))
+}
+
 /** Whether nobody else has this normalized handle. In a mutation this can't race: Convex mutations are serializable. */
 async function isAvailable(ctx: QueryCtx | MutationCtx, handle: string, userId: string) {
   const profile = await findProfileByHandle(ctx, handle)
@@ -74,11 +79,11 @@ async function generateHandle(ctx: MutationCtx, userId: string, firstName: strin
   }
 }
 
-/** Gives a new user a profile to confirm, with a generated handle. */
-export async function createProfile(ctx: GenericMutationCtx<DataModel>, user: { _id: string, name: string }) {
+/** Gives a user a profile to confirm, with a generated handle. `tourPending` is for those who are signing up now. */
+export async function createProfile(ctx: GenericMutationCtx<DataModel>, user: { _id: string, name: string }, tourPending?: boolean) {
   const { firstName, lastName } = splitName(user.name)
   const handle = await generateHandle(ctx, user._id, firstName, lastName)
-  await ctx.db.insert('userProfiles', { userId: user._id, firstName, lastName, handle, confirmed: false })
+  await ctx.db.insert('userProfiles', { userId: user._id, firstName, lastName, handle, confirmed: false, tourPending })
 }
 
 /** The user's own profile, or null when they signed up before profiles existed. */
@@ -90,7 +95,8 @@ export const getMyProfile = query({
       firstName: profile.firstName,
       lastName: profile.lastName,
       handle: profile.handle,
-      confirmed: profile.confirmed
+      confirmed: profile.confirmed,
+      tourPending: profile.tourPending ?? false
     }
   }
 })

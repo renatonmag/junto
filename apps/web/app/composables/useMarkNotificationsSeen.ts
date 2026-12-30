@@ -3,8 +3,8 @@ import { api } from '#convex/api'
 
 /**
  * Marks the user's notifications as seen, also those that arrive later, while the
- * tab is visible: all of them, or those of one pod. Returns the time that the
- * first ones were marked with, or undefined until then.
+ * tab is visible: all of them, or those of one pod except the ones about comments.
+ * Returns the time that the first ones were marked with, or undefined until then.
  */
 export function useMarkNotificationsSeen(podId?: string) {
   const { data: count } = useConvexQuery(api.notifications.countUnseen, { podId }, { auth: 'required' })

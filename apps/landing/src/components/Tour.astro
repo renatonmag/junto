@@ -1,0 +1,416 @@
+---
+import { Image } from 'astro:assets'
+import { PUBLIC_APP_URL } from 'astro:env/client'
+import createPod from '../images/create-pod.png'
+import discoverPods from '../images/discover-pods.png'
+import post from '../images/post.png'
+import welcome from '../images/welcome.png'
+import { tourSteps } from '../data/tour'
+import Icon from './Icon.astro'
+import TourApp from './TourApp.astro'
+
+// Steps that show a picture of the web app instead of the drawing and its popover.
+// `class` sizes and moves the picture, to cut off its empty sides. On narrow screens it runs off the edge, as the drawing does
+const screenshots = [
+  {
+    step: 0,
+    src: welcome,
+    alt: 'A list of pods, such as "Astronomy from the city" and "Tabletop RPG night", each with a picture, a description, tags and how many people are in it.',
+    class: 'top-0 -left-1/4 w-3/2 max-sm:-left-28 max-sm:min-w-2xl'
+  },
+  {
+    step: 1,
+    src: discoverPods,
+    alt: 'The Discover pods page: a search field above a list of pods, each with a picture, a description, tags and how many people are in it.',
+    class: 'top-0 left-0 w-full max-sm:-left-10 max-sm:min-w-xl'
+  },
+  {
+    step: 2,
+    src: createPod,
+    alt: 'The page for creating a pod: its title, "Plot twisters", above a description, a picture and tags.',
+    class: 'top-0 left-0 w-full max-sm:-left-4 max-sm:min-w-xl'
+  },
+  {
+    step: 3,
+    src: post,
+    alt: 'Writing a post in the pod "Tabletop RPG night": its title is "When is the game?", and its text "I have weekends free!"',
+    // Higher up, so that its buttons are above the fade
+    class: '-top-20 -left-1/4 w-3/2 max-sm:-left-28 max-sm:min-w-2xl'
+  }
+]
+
+const popoverButtonClass =
+  'inline-flex cursor-pointer items-center rounded-md px-2.5 py-1.5 text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&[hidden]]:hidden'
+const arrowClass = 'tour-arrow relative cursor-pointer disabled:cursor-default disabled:opacity-40'
+---
+
+<!-- The tour that new users get in the web app (useTour.ts), played on a drawing of the app. It moves on by itself until someone takes over -->
+<section id="tour" aria-labelledby="tour-title" class="bg-foreground text-background">
+  <div class="mx-auto max-w-7xl px-6 py-20 sm:px-10 lg:py-28">
+    <div class="grid gap-x-[8vw] gap-y-5 md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] md:items-baseline">
+      <h2 id="tour-title" class="font-heading text-[clamp(2.25rem,5vw,4rem)] leading-[1.05] font-semibold text-balance">
+        Juntô shows you around from day one
+      </h2>
+      <p class="max-w-md text-pretty text-background/70 lg:text-lg">
+        You don't have to figure it out alone. A short tour takes you from finding a pod to writing in it. This is what you'll see.
+      </p>
+    </div>
+
+    <!-- On narrow screens the tabs scroll sideways, up to the edges of the page. On wide ones, the timeline sticks out on both sides of the text -->
+    <div id="tour-strip" class="relative -mx-6 mt-12 overflow-x-auto px-6 [scrollbar-width:none] sm:-mx-10 sm:px-10 lg:mx-[max(-8rem,calc(50%-50vw+0.5rem))] lg:mt-16 lg:px-4">
+      <div role="tablist" aria-label="Steps of the tour" class="tour-dial flex w-max min-w-full justify-between">
+        {
+          tourSteps.map((step, i) => (
+            <div class="tour-tab flex shrink-0 flex-col items-center gap-3" data-active={i === 0 ? '' : undefined}>
+              <div class="relative flex items-center gap-3 px-3 py-2">
+                <span class="tour-pill absolute inset-0 overflow-hidden rounded-[0.625rem] bg-background" aria-hidden="true">
+                  <span class="tour-progress absolute inset-0 origin-left scale-x-0 bg-white/30" />
+                </span>
+                {/* With the keyboard, the arrow keys do the same */}
+                <button type="button" data-move="-1" tabindex="-1" aria-hidden="true" disabled={i === 0} class={arrowClass}>
+                  <Icon name="left" />
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id={`tour-tab-${i}`}
+                  aria-controls="tour-panel"
+                  aria-selected={i === 0}
+                  tabindex={i === 0 ? 0 : -1}
+                  class="relative cursor-pointer rounded-sm whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring"
+                >
+                  {step.label}
+                </button>
+                <button type="button" data-move="1" tabindex="-1" aria-hidden="true" disabled={i === tourSteps.length - 1} class={arrowClass}>
+                  <Icon name="right" />
+                </button>
+              </div>
+              <span class="tour-dot size-2 rounded-full" aria-hidden="true" />
+            </div>
+          ))
+        }
+      </div>
+    </div>
+
+    <div
+      id="tour-panel"
+      role="tabpanel"
+      aria-labelledby="tour-tab-0"
+      class="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] lg:gap-20 xl:gap-36"
+    >
+      <!-- All steps are on top of each other, so that the height stays the same. Next to the demo, the second paragraph is level with its middle -->
+      <div class="grid">
+        {
+          tourSteps.map((step, i) => (
+            <div class="tour-text col-start-1 row-start-1 grid content-start gap-4 lg:grid-rows-[1fr_auto_1fr] lg:content-stretch" data-active={i === 0 ? '' : undefined}>
+              <p class="font-heading text-xl leading-snug font-medium text-pretty lg:text-2xl">{step.statement}</p>
+              <p class="max-w-md text-pretty text-background/70">{step.detail}</p>
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="overflow-hidden rounded-xl bg-card pt-12 pl-8 sm:px-16 sm:pt-24 md:px-24 lg:px-16 lg:pt-16 xl:px-24 xl:pt-24">
+        <div id="tour-app" class="relative h-140 overflow-hidden rounded-tl-xl bg-background sm:rounded-t-xl">
+          <TourApp />
+          <!-- Its shadow darkens everything else -->
+          <div id="tour-spotlight" aria-hidden="true" class="absolute top-1/2 left-1/2 size-0 rounded-lg shadow-[0_0_0_100rem_rgb(0_0_0/0.45)]"></div>
+          {
+            screenshots.map(({ step, src, alt, class: className }) => (
+              <div class="tour-screenshot absolute inset-0 overflow-hidden bg-background" data-steps={step} data-active={step === 0 ? '' : undefined}>
+                <Image src={src} alt={alt} class:list={['absolute max-w-none', className]} />
+              </div>
+            ))
+          }
+          <!-- The bottom fades into the square around it. Behind the popover, so that its buttons stay clear -->
+          <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-linear-to-t from-card to-transparent"></div>
+          <div
+            id="tour-popover"
+            class="absolute top-1/2 left-1/2 w-68 max-w-[calc(100%-1.5rem)] -translate-1/2 rounded-xl bg-card p-4 text-card-foreground shadow-lg ring-1 ring-foreground/10"
+          >
+            <span id="tour-pointer" aria-hidden="true" hidden class="absolute size-3 rotate-45 bg-card"></span>
+            <div id="tour-message">
+              <h3 class="font-heading font-semibold">{tourSteps[0].title}</h3>
+              <p class="mt-1.5 text-sm text-muted-foreground">{tourSteps[0].description}</p>
+            </div>
+            <div class="mt-4 flex items-center gap-1.5">
+              <p id="tour-count" class="mr-auto text-xs text-muted-foreground tabular-nums">1 of {tourSteps.length}</p>
+              <button id="tour-back" type="button" hidden class:list={[popoverButtonClass, 'border border-input bg-input/30 hover:bg-input/50']}>
+                Back
+              </button>
+              <button id="tour-next" type="button" class:list={[popoverButtonClass, 'bg-primary text-primary-foreground hover:bg-primary/80']}>
+                Next
+              </button>
+              <a
+                id="tour-signup"
+                hidden
+                href={new URL('/signup', PUBLIC_APP_URL).href}
+                class:list={[popoverButtonClass, 'bg-primary text-primary-foreground hover:bg-primary/80']}
+              >
+                Create an account
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* A tick every 1.5rem, behind the dots. Thinner ones can disappear when the page is zoomed out. */
+  .tour-dial {
+    gap: 1.5rem;
+    background: repeating-linear-gradient(to right, color-mix(in oklab, var(--color-background) 35%, transparent) 0 1.5px, transparent 1.5px 1.5rem)
+      bottom / 100% 0.5rem no-repeat;
+  }
+
+  .tour-dot {
+    background-color: color-mix(in oklab, var(--color-background) 45%, var(--color-foreground));
+    /* Hides the ticks right next to it */
+    box-shadow: 0 0 0 0.375rem var(--color-foreground);
+    clip-path: inset(0 -0.375rem);
+    transition: background-color 200ms ease-out;
+  }
+
+  .tour-tab {
+    color: color-mix(in oklab, var(--color-background) 65%, transparent);
+  }
+
+  .tour-tab[data-active] {
+    color: var(--color-foreground);
+
+    .tour-dot {
+      background-color: var(--color-background);
+    }
+  }
+
+  .tour-tab:not([data-active]) {
+    .tour-pill,
+    .tour-arrow {
+      visibility: hidden;
+    }
+  }
+
+  .tour-text:not([data-active]) {
+    visibility: hidden;
+  }
+
+  .tour-screenshot {
+    transition: opacity 300ms ease-out, visibility 300ms;
+  }
+
+  .tour-screenshot:not([data-active]) {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  /* It belongs to the drawing */
+  #tour-app:has(.tour-screenshot[data-active]) #tour-popover {
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    #tour-spotlight,
+    #tour-popover {
+      transition: 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      transition-property: top, left, width, height;
+    }
+
+    /* The paragraphs come in from the left, one after the other */
+    .tour-text[data-active] > p {
+      animation: enter 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    }
+
+    .tour-text[data-active] > p + p {
+      animation-delay: 150ms;
+    }
+
+    /* Until they are on screen for the first time */
+    #tour[data-waiting] .tour-text > p {
+      animation-play-state: paused;
+    }
+
+    /* The next step starts when this ends */
+    #tour[data-auto] .tour-tab[data-active] .tour-progress {
+      animation: progress 9s linear paused;
+    }
+
+    #tour[data-auto][data-visible]:not(:has(#tour-strip:hover, #tour-panel:hover, :focus-visible)) .tour-progress {
+      animation-play-state: running !important;
+    }
+  }
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateX(-3rem);
+    }
+  }
+
+  @keyframes progress {
+    to {
+      scale: 1 1;
+    }
+  }
+</style>
+
+<script>
+  import { tourSteps } from '../data/tour'
+
+  const find = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
+
+  const section = find('#tour')
+  const strip = find('#tour-strip')
+  const panel = find('#tour-panel')
+  const app = find('#tour-app')
+  const spotlight = find('#tour-spotlight')
+  const popover = find('#tour-popover')
+  const pointer = find('#tour-pointer')
+  const message = find('#tour-message')
+  const back = find('#tour-back')
+  const nextButton = find('#tour-next')
+  const signup = find('#tour-signup')
+  const tabs = [...section.querySelectorAll<HTMLElement>('.tour-tab')]
+  const texts = [...section.querySelectorAll<HTMLElement>('.tour-text')]
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+
+  // Between the light and what it's on, as in the web app
+  const PADDING = 4
+  // Between the light and the popover, and between the popover and the edges
+  const GAP = 14
+  const MARGIN = 12
+
+  const last = tourSteps.length - 1
+  let current = 0
+
+  const clamp = (value: number, max: number) => Math.max(MARGIN, Math.min(value, max - MARGIN))
+
+  function place(element: HTMLElement, box: Partial<Record<'left' | 'top' | 'width' | 'height', number>>) {
+    for (const [property, value] of Object.entries(box)) element.style.setProperty(property, `${value}px`)
+  }
+
+  /** Moves the light to the current step, and the popover to its right, or below it when there is no room. */
+  function position() {
+    const { target } = tourSteps[current]
+    const element = target && app.querySelector<HTMLElement>(`[data-target="${target}"]`)
+    const width = popover.offsetWidth
+    const height = popover.offsetHeight
+    popover.style.translate = 'none'
+    pointer.hidden = !element
+
+    if (!element) {
+      place(spotlight, { left: app.clientWidth / 2, top: app.clientHeight / 2, width: 0, height: 0 })
+      place(popover, { left: (app.clientWidth - width) / 2, top: (app.clientHeight - height) / 2 })
+      return
+    }
+
+    const frame = app.getBoundingClientRect()
+    const rect = element.getBoundingClientRect()
+    const light = {
+      left: rect.left - frame.left - PADDING,
+      top: rect.top - frame.top - PADDING,
+      width: rect.width + 2 * PADDING,
+      height: rect.height + 2 * PADDING
+    }
+    place(spotlight, light)
+
+    const right = light.left + light.width + GAP
+    const middle = light.top + light.height / 2
+    if (right + width + MARGIN <= app.clientWidth) {
+      const top = clamp(middle - height / 2, app.clientHeight - height)
+      place(popover, { left: right, top })
+      place(pointer, { left: -6, top: middle - top - 6 })
+    } else {
+      const below = light.top + light.height + GAP
+      const fits = below + height + MARGIN <= app.clientHeight
+      const left = clamp(light.left, app.clientWidth - width)
+      place(popover, { left, top: fits ? below : light.top - GAP - height })
+      place(pointer, { left: 24, top: fits ? -6 : height - 6 })
+    }
+  }
+
+  function show(index: number) {
+    current = index
+    const step = tourSteps[index]
+
+    tabs.forEach((tab, i) => {
+      tab.toggleAttribute('data-active', i === index)
+      const button = tab.querySelector<HTMLElement>('[role="tab"]')!
+      button.ariaSelected = String(i === index)
+      button.tabIndex = i === index ? 0 : -1
+    })
+    texts.forEach((text, i) => text.toggleAttribute('data-active', i === index))
+    for (const element of app.querySelectorAll<HTMLElement>('[data-steps]')) {
+      element.toggleAttribute('data-active', element.dataset.steps!.split(' ').includes(String(index)))
+    }
+
+    panel.setAttribute('aria-labelledby', `tour-tab-${index}`)
+    message.querySelector('h3')!.textContent = step.title
+    message.querySelector('p')!.textContent = step.description
+    find('#tour-count').textContent = `${index + 1} of ${tourSteps.length}`
+    back.hidden = index === 0
+    nextButton.hidden = index === last
+    signup.hidden = index !== last
+    position()
+
+    // Not scrollIntoView, which could also scroll the page
+    const tab = tabs[index]
+    const left = tab.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft
+    strip.scrollTo({ left: left - parseFloat(getComputedStyle(strip).paddingLeft), behavior: reducedMotion.matches ? 'auto' : 'smooth' })
+  }
+
+  /** The visitor chose a step, so it no longer changes by itself. */
+  function choose(index: number) {
+    section.removeAttribute('data-auto')
+    message.ariaLive = 'polite'
+    show(index)
+  }
+
+  tabs.forEach((tab, i) => {
+    tab.querySelector('[role="tab"]')!.addEventListener('click', () => choose(i))
+    for (const arrow of tab.querySelectorAll<HTMLElement>('[data-move]')) {
+      arrow.addEventListener('click', () => choose(i + Number(arrow.dataset.move)))
+    }
+  })
+
+  strip.addEventListener('keydown', (event) => {
+    const index = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: last }[event.key]
+    if (index === undefined) return
+    event.preventDefault()
+    choose((index + tabs.length) % tabs.length)
+    tabs[current].querySelector<HTMLElement>('[role="tab"]')!.focus({ preventScroll: true })
+  })
+
+  /** For the buttons in the popover. The one that was clicked can disappear, and would take the focus with it. */
+  function move(button: HTMLElement, by: number) {
+    choose(current + by)
+    if (button.checkVisibility({ visibilityProperty: true })) return
+    const next = [nextButton, signup].find((other) => other.checkVisibility({ visibilityProperty: true }))
+    const target = next ?? tabs[current].querySelector<HTMLElement>('[role="tab"]')!
+    target.focus({ preventScroll: true })
+  }
+
+  back.addEventListener('click', () => move(back, -1))
+  nextButton.addEventListener('click', () => move(nextButton, 1))
+
+  section.addEventListener('animationend', (event) => {
+    if ((event.target as HTMLElement).matches('.tour-progress')) show((current + 1) % tourSteps.length)
+  })
+  section.setAttribute('data-auto', '')
+  new IntersectionObserver(([entry]) => section.toggleAttribute('data-visible', entry.isIntersecting), { threshold: 0.5 }).observe(app)
+
+  // The first paragraphs come in when they are on screen, not when the page loads
+  section.setAttribute('data-waiting', '')
+  const entrance = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return
+    section.removeAttribute('data-waiting')
+    entrance.disconnect()
+  }, { threshold: 0.3 })
+  entrance.observe(texts[0].parentElement!)
+
+  // Also runs once at the start
+  new ResizeObserver(position).observe(app)
+  // The text can take more or fewer lines in the final font
+  document.fonts.ready.then(position)
+</script>
