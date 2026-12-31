@@ -209,6 +209,24 @@ export const listJoinedPods = query({
   }
 })
 
+/** The active pods the user created, then the ones they joined, in the order of listMyPods and listJoinedPods. */
+export const listAllMyPods = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const userId = await requireUserId(ctx)
+    const memberships = await ctx.db
+      .query('podMembers')
+      .withIndex('by_user', q => q.eq('userId', userId))
+      .order('desc')
+      .paginate(paginationOpts)
+    const joined = await Promise.all(memberships.page.map(({ podId }) => ctx.db.get('pods', podId)))
+    // All of them go on the first page, which can be longer than asked. There are few: see maxPods in userSettings
+    const created = paginationOpts.cursor === null ? await ownPods(ctx, userId, 'active').collect() : []
+    const pods = [...created, ...joined.filter(pod => pod !== null)]
+    return { ...memberships, page: pods.map(pod => ({ ...toListItem(pod), isOwner: pod.ownerId === userId })) }
+  }
+})
+
 /** Everyone's active pods with room for more people, newest first. */
 export const listActivePods = query({
   args: { paginationOpts: paginationOptsValidator },

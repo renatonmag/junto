@@ -11,9 +11,12 @@ useHead({ title: 'My pods · Junto' })
     <h1 class="sr-only">
       My pods
     </h1>
-    <!-- Both lists stay mounted, so switching tabs doesn't load them again -->
-    <Tabs default-value="created" :unmount-on-hide="false" class="gap-6">
+    <!-- The lists stay mounted, so switching tabs doesn't load them again -->
+    <Tabs default-value="all" :unmount-on-hide="false" class="gap-6">
       <TabsList>
+        <TabsTrigger value="all" class="px-4">
+          All
+        </TabsTrigger>
         <TabsTrigger value="created" class="px-4">
           Created
         </TabsTrigger>
@@ -21,6 +24,9 @@ useHead({ title: 'My pods · Junto' })
           Joined
         </TabsTrigger>
       </TabsList>
+      <TabsContent value="all">
+        <PodList :query="api.pods.listAllMyPods" empty-message="You haven't created or joined any pods yet." />
+      </TabsContent>
       <TabsContent value="created">
         <PodList :query="api.pods.listMyPods" empty-message="You have no active pods." editable />
       </TabsContent>

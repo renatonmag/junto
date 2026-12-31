@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 
 /** The user's pods, like My pods in the web app. */
 export default function HomeScreen() {
-  const [tab, setTab] = useState('created')
+  const [tab, setTab] = useState('all')
 
   return (
     // The tab bar already keeps clear of the bottom
@@ -20,9 +20,12 @@ export default function HomeScreen() {
         <Text role="heading" className="text-2xl font-semibold">My pods</Text>
         <LogOutButton />
       </View>
-      {/* Both lists stay mounted, so switching tabs keeps their scroll position and doesn't load them again */}
+      {/* The lists stay mounted, so switching tabs keeps their scroll position and doesn't load them again */}
       <Tabs value={tab} onValueChange={setTab} className="flex-1 gap-0">
         <TabsList className="mb-3 ml-6 h-11">
+          <TabsTrigger value="all" className="h-full px-4">
+            <Text>All</Text>
+          </TabsTrigger>
           <TabsTrigger value="created" className="h-full px-4">
             <Text>Created</Text>
           </TabsTrigger>
@@ -30,6 +33,9 @@ export default function HomeScreen() {
             <Text>Joined</Text>
           </TabsTrigger>
         </TabsList>
+        <TabsContent value="all" forceMount className={cn('flex-1', tab !== 'all' && 'hidden')}>
+          <PodList query={api.pods.listAllMyPods} emptyMessage="You haven't created or joined any pods yet." />
+        </TabsContent>
         <TabsContent value="created" forceMount className={cn('flex-1', tab !== 'created' && 'hidden')}>
           <PodList query={api.pods.listMyPods} emptyMessage="You have no active pods." />
         </TabsContent>
