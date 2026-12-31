@@ -55,6 +55,14 @@ pnpm --filter @junto/mobile android
 Do it again only after adding a native library or changing `app.json`. For
 anything else, `pnpm dev:mobile` is enough.
 
+To see the phone's screen on the computer, unpack a recent
+[scrcpy release](https://github.com/Genymobile/scrcpy/releases) in your home
+folder and run it. Ubuntu's package (1.25) is too old for Android 15.
+
+```bash
+~/scrcpy-linux-x86_64-v5.2/scrcpy
+```
+
 ### Google sign-in
 
 Create an OAuth client of type "Web application" in the
