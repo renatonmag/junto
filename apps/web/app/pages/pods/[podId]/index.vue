@@ -24,6 +24,11 @@ function redirectIfNeeded() {
 }
 if (import.meta.client) watch(pod, redirectIfNeeded, { immediate: true })
 
+// Right after creating the pod, start with inviting people
+const createdPod = useCreatedPod()
+const justCreated = createdPod.value === podId
+createdPod.value = null
+
 // A post to open, such as from a notification
 const linkedPostId = computed(() => route.query.post ? String(route.query.post) : undefined)
 
@@ -51,7 +56,7 @@ function closeLinkedPost() {
       />
       <div class="flex gap-2">
         <PodConfiguration :pod-id="podId" :pod-title="pod.title" :is-owner="pod.isOwner" />
-        <PodInviteDialog v-if="pod.canInvite" :pod-id="podId" />
+        <PodInviteDialog v-if="pod.canInvite" :pod-id="podId" :pod-title="pod.title" :just-created="justCreated" />
       </div>
       <PodJoinRequests v-if="pod.canAcceptJoins" :pod-id="podId" :full="pod.participants >= pod.maxParticipants" />
     </div>

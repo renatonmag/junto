@@ -18,11 +18,11 @@ const { data: invite, error: inviteError } = prefetchOnServer(useConvexQuery(
 ))
 const checkingInvite = computed(() => loggedIn.value && Boolean(props.inviteCode) && invite.value === undefined && !inviteError.value)
 
-// An invite makes room in a full pod
-const full = computed(() => props.participants >= (invite.value ? MAX_MAX_PARTICIPANTS : props.maxParticipants))
+// An invite for one person makes room in a full pod
+const full = computed(() => props.participants >= (invite.value && !invite.value.reusable ? MAX_MAX_PARTICIPANTS : props.maxParticipants))
 
-// With an invite they join at once. Everyone else waits to be let in
-const waiting = computed(() => props.requested && !invite.value)
+// With an invite they join at once, if there is room. Everyone else waits to be let in
+const waiting = computed(() => props.requested && (!invite.value || full.value))
 
 const dialogOpen = ref(false)
 

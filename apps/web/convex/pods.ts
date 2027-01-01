@@ -102,6 +102,14 @@ export async function findInvite(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>, 
   return invite && invite.podId === pod._id && await canInvite(ctx, pod, invite.creatorId) ? invite : null
 }
 
+/** The pod's reusable invite, or null. It may no longer work: see findInvite. */
+export function findReusableInvite(ctx: QueryCtx | MutationCtx, podId: Id<'pods'>) {
+  return ctx.db
+    .query('podInvites')
+    .withIndex('by_pod_and_reusable', q => q.eq('podId', podId).eq('reusable', true))
+    .first()
+}
+
 /** A user's pods with this status, newest first. */
 export function ownPods(ctx: QueryCtx | MutationCtx, ownerId: string, status: Doc<'pods'>['status']) {
   return ctx.db
@@ -299,9 +307,10 @@ export async function addMember(ctx: MutationCtx, pod: Doc<'pods'>, userId: stri
 
 /**
  * Asks to join an active pod, or joins it at once with an invite. Does nothing
- * for someone who is already in it, or already asked. An invite makes room in a
- * full pod, up to MAX_MAX_PARTICIPANTS, and is used up. The message is for
- * those who can accept the request, so it isn't kept when joining at once.
+ * for someone who is already in it, or already asked. An invite for one person
+ * makes room in a full pod, up to MAX_MAX_PARTICIPANTS, and is used up. A reusable
+ * one does neither. The message is for those who can accept the request, so it
+ * isn't kept when joining at once.
  */
 export const joinPod = mutation({
   args: { podId: v.string(), inviteCode: v.optional(v.string()), message: v.optional(v.string()) },
@@ -314,8 +323,8 @@ export const joinPod = mutation({
     // Without a working invite they can still ask like anyone else
     const invite = inviteCode ? await findInvite(ctx, pod, inviteCode) : null
     if (invite) {
-      await addMember(ctx, pod, userId, MAX_MAX_PARTICIPANTS)
-      await ctx.db.delete('podInvites', invite._id)
+      await addMember(ctx, pod, userId, invite.reusable ? participation(pod).maxParticipants : MAX_MAX_PARTICIPANTS)
+      if (!invite.reusable) await ctx.db.delete('podInvites', invite._id)
       return
     }
     if (await findJoinRequest(ctx, pod._id, userId)) return

@@ -136,15 +136,19 @@ export default defineSchema({
     .index('by_pod', ['podId'])
     .index('by_pod_and_user', ['podId', 'userId']),
 
-  // Links that let one person join a pod without asking, even a full one. Deleted when they are used
+  // Links that let people join a pod without asking. Most are for one person, even in a full pod, and
+  // are deleted when used. A pod can also have a reusable one, which works while the pod has room
   podInvites: defineTable({
     podId: v.id('pods'),
     // Better Auth user ID (identity.subject). The link only works while they can invite people
     creatorId: v.string(),
     // The secret part of the link
-    code: v.string()
+    code: v.string(),
+    // Unset means false
+    reusable: v.optional(v.boolean())
   })
     .index('by_code', ['code'])
+    .index('by_pod_and_reusable', ['podId', 'reusable'])
     .index('by_pod_and_creator', ['podId', 'creatorId']),
 
   // Participants who disabled all of a pod's notifications. Includes owners
