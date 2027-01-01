@@ -6,7 +6,9 @@ interface AnalyticsEvents {
   pod_joined: { invited: boolean }
   post_created: undefined
   comment_created: undefined
-  invite_link_copied: undefined
+  invite_link_copied: { reusable: boolean }
+  // With the phone's or the browser's own share menu
+  invite_link_shared: undefined
   friend_request_sent: undefined
   tour_started: { automatic: boolean }
   tour_finished: undefined

@@ -1,5 +1,8 @@
 import type { Doc, Id } from './_generated/dataModel'
 import type { MutationCtx, QueryCtx } from './_generated/server'
+import { getPublicUser } from './profiles'
+import { sendPush } from './push'
+import { podPushText, PUSH_CHANNELS } from './pushRules'
 
 // Creates and removes notifications when something happens in a pod. What the
 // web app calls is in notifications.ts
@@ -13,32 +16,51 @@ export function findMute(ctx: QueryCtx | MutationCtx, podId: Id<'pods'>, userId:
     .first()
 }
 
+/** Tells a user's phones about a notification, if it is important enough. Without the post's title, which others could read on a locked phone. */
+async function pushNotification(ctx: MutationCtx, userId: string, notificationId: Id<'notifications'>, { type, podId, actorId, postId }: Notification) {
+  const pod = podId && await ctx.db.get('pods', podId)
+  const post = postId && await ctx.db.get('posts', postId)
+  const actor = await getPublicUser(ctx, actorId)
+  const body = podPushText(type, actor?.name ?? 'Someone', post?.authorId === userId)
+  if (pod && body) await sendPush(ctx, userId, { title: pod.title, body, channelId: PUSH_CHANNELS.pods, data: { podId: pod._id, notificationId } })
+}
+
 /** Notifies one participant, unless they muted the pod. */
 async function notify(ctx: MutationCtx, podId: Id<'pods'>, userId: string, notification: Notification) {
   if (await findMute(ctx, podId, userId)) return
-  await ctx.db.insert('notifications', { userId, ...notification })
+  const notificationId = await ctx.db.insert('notifications', { userId, ...notification })
+  await pushNotification(ctx, userId, notificationId, notification)
 }
 
-/** Notifies everyone in the pod except the person who caused it. */
-async function notifyOthers(ctx: MutationCtx, pod: Doc<'pods'>, actorId: string, notification: Notification) {
+/** Everyone in the pod except one person. */
+async function listOthers(ctx: MutationCtx, pod: Doc<'pods'>, exceptId: string) {
   // Never many: see MAX_MAX_PARTICIPANTS
   const members = await ctx.db
     .query('podMembers')
     .withIndex('by_pod_and_user', q => q.eq('podId', pod._id))
     .collect()
-  for (const userId of [pod.ownerId, ...members.map(member => member.userId)]) {
-    if (userId !== actorId) await notify(ctx, pod._id, userId, notification)
-  }
+  return [pod.ownerId, ...members.map(member => member.userId)].filter(userId => userId !== exceptId)
+}
+
+/** Notifies everyone in the pod except the person who caused it. */
+async function notifyOthers(ctx: MutationCtx, pod: Doc<'pods'>, actorId: string, notification: Notification) {
+  for (const userId of await listOthers(ctx, pod, actorId)) await notify(ctx, pod._id, userId, notification)
 }
 
 export function notifyPost(ctx: MutationCtx, pod: Doc<'pods'>, authorId: string, postId: Id<'posts'>) {
   return notifyOthers(ctx, pod, authorId, { type: 'post', podId: pod._id, actorId: authorId, postId })
 }
 
-/** Tells a post's author, who has to be in the pod, that someone else commented on it. */
+/** Tells a post's author and everyone who commented on it that someone else did. Those who left the pod can't open the post, so they aren't told. */
 export async function notifyComment(ctx: MutationCtx, pod: Doc<'pods'>, post: Doc<'posts'>, actorId: string, commentId: Id<'comments'>) {
-  if (post.authorId === actorId) return
-  await notify(ctx, pod._id, post.authorId, { type: 'comment', podId: pod._id, actorId, postId: post._id, commentId })
+  // Looks for a comment by each participant, as the post can have too many comments to read
+  for (const userId of await listOthers(ctx, pod, actorId)) {
+    const isInvolved = userId === post.authorId || await ctx.db
+      .query('comments')
+      .withIndex('by_post_and_author', q => q.eq('postId', post._id).eq('authorId', userId))
+      .first()
+    if (isInvolved) await notify(ctx, pod._id, userId, { type: 'comment', podId: pod._id, actorId, postId: post._id, commentId })
+  }
 }
 
 export function notifyJoin(ctx: MutationCtx, pod: Doc<'pods'>, userId: string) {
@@ -81,7 +103,7 @@ export function notifyPodDeleted(ctx: MutationCtx, pod: Doc<'pods'>) {
 
 /** Deletes the notifications about a comment. */
 export async function deleteCommentNotifications(ctx: MutationCtx, commentId: Id<'comments'>) {
-  // At most one, for the post's author
+  // At most one for each participant. Never many: see MAX_MAX_PARTICIPANTS
   const notifications = await ctx.db
     .query('notifications')
     .withIndex('by_comment', q => q.eq('commentId', commentId))

@@ -22,6 +22,7 @@ import type * as markdown from "../markdown.js";
 import type * as notifications from "../notifications.js";
 import type * as notify from "../notify.js";
 import type * as onboarding from "../onboarding.js";
+import type * as openMobileApp from "../openMobileApp.js";
 import type * as podInvites from "../podInvites.js";
 import type * as podJoinRequests from "../podJoinRequests.js";
 import type * as podPresence from "../podPresence.js";
@@ -32,6 +33,8 @@ import type * as pods from "../pods.js";
 import type * as posts from "../posts.js";
 import type * as profileRules from "../profileRules.js";
 import type * as profiles from "../profiles.js";
+import type * as push from "../push.js";
+import type * as pushRules from "../pushRules.js";
 import type * as searchText from "../searchText.js";
 import type * as userSettings from "../userSettings.js";
 
@@ -56,6 +59,7 @@ declare const fullApi: ApiFromModules<{
   notifications: typeof notifications;
   notify: typeof notify;
   onboarding: typeof onboarding;
+  openMobileApp: typeof openMobileApp;
   podInvites: typeof podInvites;
   podJoinRequests: typeof podJoinRequests;
   podPresence: typeof podPresence;
@@ -66,6 +70,8 @@ declare const fullApi: ApiFromModules<{
   posts: typeof posts;
   profileRules: typeof profileRules;
   profiles: typeof profiles;
+  push: typeof push;
+  pushRules: typeof pushRules;
   searchText: typeof searchText;
   userSettings: typeof userSettings;
 }>;

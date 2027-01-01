@@ -11,8 +11,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
   await fetchSession()
   if (to.meta.auth !== 'user' || loggedIn.value) return
 
-  // Invite links lead to the pod, which is for members. Its about page is open to everyone
-  if (to.name === 'pods-podId' && to.query.invite) {
+  // The pod's page is for members. Its about page is open to everyone, and has the preview that
+  // other apps show for a link. Links to a post are for members, who have to log in
+  if (to.name === 'pods-podId' && !to.query.post) {
     return navigateTo({ path: `/pods/${to.params.podId}/about`, query: { invite: to.query.invite } })
   }
   return navigateTo({ path: '/login', query: { redirect: to.fullPath } })

@@ -6,7 +6,7 @@ import { mutation, query } from './_generated/server'
 import { saveImageUses } from './images'
 import { deleteCommentNotifications, notifyComment } from './notify'
 import { hasMarkdownContent, MAX_COMMENT_LENGTH } from './podRules'
-import { canModerate, isParticipant, requireUserId } from './pods'
+import { canModerate, requireUserId } from './pods'
 import { requireParticipant } from './posts'
 import { getPublicUsers } from './profiles'
 
@@ -32,8 +32,7 @@ export const createComment = mutation({
     validateText(text)
     const commentId = await ctx.db.insert('comments', { podId: pod._id, postId: post._id, authorId: userId, text })
     await saveImageUses(ctx, pod, post._id, commentId, text)
-    // Someone who left the pod can't open the post
-    if (await isParticipant(ctx, pod, post.authorId)) await notifyComment(ctx, pod, post, userId, commentId)
+    await notifyComment(ctx, pod, post, userId, commentId)
   }
 })
 

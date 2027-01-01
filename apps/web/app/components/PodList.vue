@@ -3,13 +3,13 @@ import type { api } from '#convex/api'
 import { Spinner } from '@/components/ui/spinner'
 
 const props = defineProps<{
-  query: typeof api.pods.listMyPods | typeof api.pods.listJoinedPods | typeof api.pods.listActivePods | typeof api.profiles.listProfilePods
+  query: typeof api.pods.listAllMyPods | typeof api.pods.listMyPods | typeof api.pods.listJoinedPods | typeof api.pods.listActivePods | typeof api.profiles.listProfilePods
   // What the query needs besides the page to load
   args?: { handle: string }
   emptyMessage: string
   // Opens each pod's about page instead of the pod itself
   toAbout?: boolean
-  // Adds a menu to each pod. Only for pods that the user created
+  // Adds a menu to each pod. Only for lists where the user created every pod: listAllMyPods says which ones have it
   editable?: boolean
   // For lists that visitors who aren't logged in can see too
   isPublic?: boolean
@@ -68,7 +68,7 @@ watch(page, () => {
         :participants="pod.participants"
         :max-participants="pod.maxParticipants"
       >
-        <template v-if="editable" #actions>
+        <template v-if="editable || ('isOwner' in pod && pod.isOwner)" #actions>
           <PodActions :pod-id="pod._id" :title="pod.title" />
         </template>
       </PodListItem>

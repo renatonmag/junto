@@ -4,3 +4,10 @@ packages:
 
 onlyBuiltDependencies:
   - esbuild
+
+# One React for every package, at the version that React Native needs. With two,
+# the native packages are installed twice and the mobile app can crash. Change it
+# together with the version in apps/mobile/package.json when upgrading Expo
+overrides:
+  react: 19.3.0
+  react-dom: 19.3.0

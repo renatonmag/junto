@@ -136,15 +136,19 @@ export default defineSchema({
     .index('by_pod', ['podId'])
     .index('by_pod_and_user', ['podId', 'userId']),
 
-  // Links that let one person join a pod without asking, even a full one. Deleted when they are used
+  // Links that let people join a pod without asking. Most are for one person, even in a full pod, and
+  // are deleted when used. A pod can also have a reusable one, which works while the pod has room
   podInvites: defineTable({
     podId: v.id('pods'),
     // Better Auth user ID (identity.subject). The link only works while they can invite people
     creatorId: v.string(),
     // The secret part of the link
-    code: v.string()
+    code: v.string(),
+    // Unset means false
+    reusable: v.optional(v.boolean())
   })
     .index('by_code', ['code'])
+    .index('by_pod_and_reusable', ['podId', 'reusable'])
     .index('by_pod_and_creator', ['podId', 'creatorId']),
 
   // Participants who disabled all of a pod's notifications. Includes owners
@@ -178,7 +182,8 @@ export default defineSchema({
     text: v.string()
   })
     .index('by_pod', ['podId'])
-    .index('by_post', ['postId']),
+    .index('by_post', ['postId'])
+    .index('by_post_and_author', ['postId', 'authorId']),
 
   // What happened in a user's pods. Each person who is told has their own document
   notifications: defineTable({
@@ -195,16 +200,25 @@ export default defineSchema({
     commentId: v.optional(v.id('comments')),
     // Only for `podDeleted`. The others show the pod's current title
     podTitle: v.optional(v.string()),
-    // Unset until the user sees it
+    // Unset until the user clicks or taps it
     seenAt: v.optional(v.number())
   })
     .index('by_user', ['userId'])
     .index('by_user_and_seen_at', ['userId', 'seenAt'])
-    .index('by_user_and_pod_and_seen_at', ['userId', 'podId', 'seenAt'])
     .index('by_pod', ['podId'])
     .index('by_post', ['postId'])
     .index('by_comment', ['commentId'])
     .index('by_seen_at', ['seenAt']),
+
+  // The phones that get a user's push notifications. Deleted when they log out or uninstall the app
+  pushTokens: defineTable({
+    // Better Auth user ID (identity.subject)
+    userId: v.string(),
+    // Given by Expo to the app on one phone. Only one user has it
+    token: v.string()
+  })
+    .index('by_user', ['userId'])
+    .index('by_token', ['token']),
 
   // Images uploaded for a pod: its own image, and those in its description, posts and comments
   podImages: defineTable({

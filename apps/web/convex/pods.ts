@@ -102,6 +102,14 @@ export async function findInvite(ctx: QueryCtx | MutationCtx, pod: Doc<'pods'>, 
   return invite && invite.podId === pod._id && await canInvite(ctx, pod, invite.creatorId) ? invite : null
 }
 
+/** The pod's reusable invite, or null. It may no longer work: see findInvite. */
+export function findReusableInvite(ctx: QueryCtx | MutationCtx, podId: Id<'pods'>) {
+  return ctx.db
+    .query('podInvites')
+    .withIndex('by_pod_and_reusable', q => q.eq('podId', podId).eq('reusable', true))
+    .first()
+}
+
 /** A user's pods with this status, newest first. */
 export function ownPods(ctx: QueryCtx | MutationCtx, ownerId: string, status: Doc<'pods'>['status']) {
   return ctx.db
@@ -209,6 +217,24 @@ export const listJoinedPods = query({
   }
 })
 
+/** The active pods the user created, then the ones they joined, in the order of listMyPods and listJoinedPods. */
+export const listAllMyPods = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const userId = await requireUserId(ctx)
+    const memberships = await ctx.db
+      .query('podMembers')
+      .withIndex('by_user', q => q.eq('userId', userId))
+      .order('desc')
+      .paginate(paginationOpts)
+    const joined = await Promise.all(memberships.page.map(({ podId }) => ctx.db.get('pods', podId)))
+    // All of them go on the first page, which can be longer than asked. There are few: see maxPods in userSettings
+    const created = paginationOpts.cursor === null ? await ownPods(ctx, userId, 'active').collect() : []
+    const pods = [...created, ...joined.filter(pod => pod !== null)]
+    return { ...memberships, page: pods.map(pod => ({ ...toListItem(pod), isOwner: pod.ownerId === userId })) }
+  }
+})
+
 /** Everyone's active pods with room for more people, newest first. */
 export const listActivePods = query({
   args: { paginationOpts: paginationOptsValidator },
@@ -220,6 +246,27 @@ export const listActivePods = query({
       .order('desc')
       .paginate(paginationOpts)
     return { ...pods, page: pods.page.map(toListItem) }
+  }
+})
+
+/**
+ * The pods of listActivePods that the user can ask to join: without those they are
+ * in, or already asked to join. Pages can have fewer pods than asked, or none.
+ */
+export const listJoinablePods = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const userId = await requireUserId(ctx)
+    const pods = await ctx.db
+      .query('pods')
+      .withIndex('by_status_and_full', q => q.eq('status', 'active').eq('isFull', false))
+      .order('desc')
+      .paginate(paginationOpts)
+    const page = await Promise.all(pods.page.map(async (pod) => {
+      const [joined, request] = await Promise.all([isParticipant(ctx, pod, userId), findJoinRequest(ctx, pod._id, userId)])
+      return joined || request ? null : toListItem(pod)
+    }))
+    return { ...pods, page: page.filter(pod => pod !== null) }
   }
 })
 
@@ -260,9 +307,10 @@ export async function addMember(ctx: MutationCtx, pod: Doc<'pods'>, userId: stri
 
 /**
  * Asks to join an active pod, or joins it at once with an invite. Does nothing
- * for someone who is already in it, or already asked. An invite makes room in a
- * full pod, up to MAX_MAX_PARTICIPANTS, and is used up. The message is for
- * those who can accept the request, so it isn't kept when joining at once.
+ * for someone who is already in it, or already asked. An invite for one person
+ * makes room in a full pod, up to MAX_MAX_PARTICIPANTS, and is used up. A reusable
+ * one does neither. The message is for those who can accept the request, so it
+ * isn't kept when joining at once.
  */
 export const joinPod = mutation({
   args: { podId: v.string(), inviteCode: v.optional(v.string()), message: v.optional(v.string()) },
@@ -275,8 +323,8 @@ export const joinPod = mutation({
     // Without a working invite they can still ask like anyone else
     const invite = inviteCode ? await findInvite(ctx, pod, inviteCode) : null
     if (invite) {
-      await addMember(ctx, pod, userId, MAX_MAX_PARTICIPANTS)
-      await ctx.db.delete('podInvites', invite._id)
+      await addMember(ctx, pod, userId, invite.reusable ? participation(pod).maxParticipants : MAX_MAX_PARTICIPANTS)
+      if (!invite.reusable) await ctx.db.delete('podInvites', invite._id)
       return
     }
     if (await findJoinRequest(ctx, pod._id, userId)) return

@@ -10,6 +10,7 @@ const props = defineProps<{
 
 const router = useRouter()
 const { track } = useAnalytics()
+const createdPod = useCreatedPod()
 const form = ref({ ...props.draft })
 const { mutate: updateDraft } = useConvexMutation(api.pods.updateDraft)
 const { status, error, flush } = useAutosave(form, draft => updateDraft({ podId: props.podId, ...draft }))
@@ -32,7 +33,8 @@ async function submit() {
     if (status.value !== 'saved') return
     await submitDraft({ podId: props.podId })
     track('pod_created')
-    await router.push('/pods/mine')
+    createdPod.value = props.podId
+    await router.push(`/pods/${props.podId}`)
   } catch {
     // `submitError` is set
   } finally {

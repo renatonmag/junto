@@ -14,6 +14,7 @@
     "load:dictionary": "node scripts/loadDictionary.ts"
   },
   "dependencies": {
+    "@better-auth/expo": "^1.7.32",
     "@convex-dev/better-auth": "^0.13.1",
     "@convex-dev/presence": "^0.4.1",
     "@convex-dev/rate-limiter": "^0.5.0",
@@ -30,7 +31,7 @@
     "@nuxtjs/better-auth": "^0.3.19",
     "@tailwindcss/vite": "^4.3.5",
     "@vueuse/core": "^15.1.0",
-    "better-auth": "^1.7.31",
+    "better-auth": "^1.7.32",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "convex": "^1.52.0",
@@ -43,6 +44,7 @@
     "shadcn-vue": "^2.9.0",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
+    "uqr": "0.1.3",
     "vue": "^3.5.46",
     "vue-advanced-cropper": "^2.8.9",
     "vue-router": "^5.5.3",

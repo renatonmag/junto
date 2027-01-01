@@ -6,7 +6,7 @@ import { internalMutation, mutation, query } from './_generated/server'
 import { authComponent } from './auth'
 import { findMute, notifyModerator, notifyPodDeleted, notifyRemoved } from './notify'
 import { presence } from './podPresence'
-import { canModerate, CLEANUP_BATCH_SIZE, deleteImage, findActivePod, findMember, podDetailsValidator, podImages, requireCompleteDetails, requireUserId, saveDetails } from './pods'
+import { canModerate, CLEANUP_BATCH_SIZE, deleteImage, findActivePod, findMember, findReusableInvite, podDetailsValidator, podImages, requireCompleteDetails, requireUserId, saveDetails } from './pods'
 import { requireParticipant } from './posts'
 import { getPublicUser } from './profiles'
 import { isPodFull } from './searchText'
@@ -109,7 +109,11 @@ async function deleteMember(ctx: MutationCtx, pod: Doc<'pods'>, member: Doc<'pod
   await presence.removeRoomUser(ctx, pod._id, member.userId)
 }
 
-/** Takes a member out of the pod. Their posts stay, and they can ask to join again. See canRemove for who can. */
+/**
+ * Takes a member out of the pod. Their posts stay, and they can ask to join again.
+ * Turns off the pod's reusable invite, which would let them back in without asking.
+ * See canRemove for who can.
+ */
 export const removeMember = mutation({
   args: { memberId: v.id('podMembers') },
   handler: async (ctx, { memberId }) => {
@@ -121,6 +125,8 @@ export const removeMember = mutation({
     if (!await canRemove(ctx, pod, userId, member)) throw new ConvexError({ code: 'FORBIDDEN' })
     await notifyRemoved(ctx, pod, userId, member.userId)
     await deleteMember(ctx, pod, member)
+    const invite = await findReusableInvite(ctx, pod._id)
+    if (invite) await ctx.db.delete('podInvites', invite._id)
   }
 })
 

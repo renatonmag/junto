@@ -4,6 +4,7 @@ pnpm monorepo.
 
 - `apps/web`: web app (Nuxt)
 - `apps/landing`: landing page (Astro)
+- `apps/mobile`: iOS and Android app (Expo)
 - `packages/analytics`: PostHog setup and privacy rules, used by both
 
 ## Development
@@ -13,6 +14,7 @@ pnpm install
 pnpm --filter @junto/web dev:convex   # Convex backend, keep it running
 pnpm dev:web     # http://localhost:3000, in a second terminal
 pnpm dev:landing # landing page, http://localhost:4321
+pnpm dev:mobile  # mobile app, after installing it on a phone (see below)
 pnpm build
 pnpm typecheck
 ```
@@ -37,6 +39,30 @@ pnpm --filter @junto/web load:dictionary
 
 Its sources and their licences are in `apps/web/NOTICE.md`.
 
+### Mobile app
+
+Copy `apps/mobile/.env.example` to `apps/mobile/.env.local` and fill it in.
+Restart `pnpm dev:mobile` after changing it.
+
+The app has native code that Expo Go doesn't include, so it needs its own
+development build. With an Android phone connected by USB, or an emulator, and the
+Android SDK in `ANDROID_HOME`, this builds, installs and opens it:
+
+```bash
+pnpm --filter @junto/mobile android
+```
+
+Do it again only after adding a native library or changing `app.json`. For
+anything else, `pnpm dev:mobile` is enough.
+
+To see the phone's screen on the computer, unpack a recent
+[scrcpy release](https://github.com/Genymobile/scrcpy/releases) in your home
+folder and run it. Ubuntu's package (1.25) is too old for Android 15.
+
+```bash
+~/scrcpy-linux-x86_64-v5.2/scrcpy
+```
+
 ### Google sign-in
 
 Create an OAuth client of type "Web application" in the
@@ -51,6 +77,21 @@ pnpm --filter @junto/web exec convex env set GOOGLE_CLIENT_SECRET
 
 Each command asks for the value, which keeps it out of your shell history.
 Without them, email and password still work and the Google button shows an error.
+
+The mobile app uses Google's native sign-in. It needs that web client's ID in
+`apps/mobile/.env.local`, and a second client in the same Google project, of type
+"Android", with the package name `com.juntosocial.app` and the SHA-1 of the key
+that signs the app. Nothing has to be copied from the second one. For development
+builds the SHA-1 is:
+
+```
+5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25
+```
+
+The Play Store signs with another key, which needs one more Android client. The
+iPhone app isn't set up yet: it needs a client of type "iOS", its ID as
+`iosClientId` in `apps/mobile/src/lib/google.ts`, and the plugin of
+`react-native-nitro-google-signin` with its `iosUrlScheme` in `app.json`.
 
 Nuxt needs Node 24.15 or newer on the 24.x line. pnpm downloads a matching
 version into the project (`devEngines.runtime` in `package.json`), so scripts
