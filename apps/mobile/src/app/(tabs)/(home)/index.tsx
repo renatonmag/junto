@@ -2,7 +2,6 @@ import { api } from '@junto/web/convex/_generated/api'
 import { useState } from 'react'
 import { View } from 'react-native'
 
-import { LogOutButton } from '@/components/log-out-button'
 import { MenuButton } from '@/components/menu-button'
 import { PodList } from '@/components/pod-list'
 import { SafeAreaView } from '@/components/safe-area-view'
@@ -20,7 +19,6 @@ export default function HomeScreen() {
       <View className="flex-row items-center gap-1 px-3 py-3">
         <MenuButton />
         <Text role="heading" className="flex-1 text-2xl font-semibold">My pods</Text>
-        <LogOutButton />
       </View>
       {/* The lists stay mounted, so switching tabs keeps their scroll position and doesn't load them again */}
       <Tabs value={tab} onValueChange={setTab} className="flex-1 gap-0">
