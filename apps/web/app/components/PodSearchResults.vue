@@ -5,7 +5,7 @@ import { Spinner } from '@/components/ui/spinner'
 const props = defineProps<{ text: string }>()
 
 // The previous results stay while the next ones load, so the list doesn't flicker while typing
-const { data: pods, error } = prefetchOnServer(useConvexQuery(api.podSearch.searchPods, () => ({ text: props.text }), { auth: 'required', keepPreviousData: true }))
+const { data: pods, error } = prefetchOnServer(useConvexQuery(api.podSearch.searchPods, () => ({ text: props.text }), { auth: 'optional', keepPreviousData: true }))
 </script>
 
 <template>

@@ -50,3 +50,6 @@ export function normalizeTag(tag: string) {
 }
 
 export const MAX_SEARCH_LENGTH = 100
+
+// The most that a list of everyone's pods loads at once
+export const MAX_PODS_PER_LOAD = 100

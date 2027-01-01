@@ -18,5 +18,6 @@ definePageMeta({ auth: 'guest' })
         <NuxtLink to="/signup">Create account</NuxtLink>
       </Button>
     </div>
+    <NuxtLink to="/pods" class="underline underline-offset-4">Discover pods</NuxtLink>
   </main>
 </template>

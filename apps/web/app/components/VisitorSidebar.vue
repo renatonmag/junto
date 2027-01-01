@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { CompassIcon } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 
-// Takes the place of AppSidebar for visitors who aren't logged in. Both links lead back to this page
+// Takes the place of AppSidebar for visitors who aren't logged in. Logging in and signing up lead back to this page
 const route = useRoute()
 const query = computed(() => ({ redirect: route.fullPath }))
 </script>
@@ -12,6 +13,13 @@ const query = computed(() => ({ redirect: route.fullPath }))
     <p class="text-sm max-md:hidden">
       Create and join groups about anything you like.
     </p>
+    <Button as-child variant="ghost" class="md:justify-start">
+      <NuxtLink to="/pods" active-class="bg-foreground/10">
+        <CompassIcon aria-hidden="true" />
+        <!-- There is only room for the icon on small screens -->
+        <span class="max-md:sr-only">Discover pods</span>
+      </NuxtLink>
+    </Button>
     <Button as-child class="max-md:flex-1">
       <NuxtLink :to="{ path: '/signup', query }">
         Create account

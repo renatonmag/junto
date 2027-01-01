@@ -16,6 +16,7 @@ import {
   isValidMaxParticipants,
   MAX_JOIN_MESSAGE_LENGTH,
   MAX_MAX_PARTICIPANTS,
+  MAX_PODS_PER_LOAD,
   MAX_TAG_LENGTH,
   MAX_TAGS,
   normalizeTag
@@ -235,16 +236,15 @@ export const listAllMyPods = query({
   }
 })
 
-/** Everyone's active pods with room for more people, newest first. */
+/** Everyone's active pods with room for more people, newest first. Public: visitors who aren't logged in see them too. */
 export const listActivePods = query({
   args: { paginationOpts: paginationOptsValidator },
   handler: async (ctx, { paginationOpts }) => {
-    await requireUserId(ctx)
     const pods = await ctx.db
       .query('pods')
       .withIndex('by_status_and_full', q => q.eq('status', 'active').eq('isFull', false))
       .order('desc')
-      .paginate(paginationOpts)
+      .paginate({ ...paginationOpts, numItems: Math.min(paginationOpts.numItems, MAX_PODS_PER_LOAD) })
     return { ...pods, page: pods.page.map(toListItem) }
   }
 })
