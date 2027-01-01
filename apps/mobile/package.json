@@ -15,6 +15,7 @@
     "@convex-dev/better-auth": "^0.13.1",
     "@expo-google-fonts/bricolage-grotesque": "^0.4.2",
     "@junto/web": "workspace:*",
+    "@rn-primitives/dialog": "^1.5.2",
     "@rn-primitives/label": "^1.5.2",
     "@rn-primitives/portal": "^1.5.3",
     "@rn-primitives/separator": "^1.5.2",

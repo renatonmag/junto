@@ -1,4 +1,5 @@
-import type { api } from '@junto/web/convex/_generated/api'
+import { api } from '@junto/web/convex/_generated/api'
+import { useMutation } from 'convex/react'
 import type { FunctionReturnType } from 'convex/server'
 import { Link } from 'expo-router'
 import { Pressable, View } from 'react-native'
@@ -12,8 +13,6 @@ type Notification = FunctionReturnType<typeof api.notifications.listNotification
 
 type Props = {
   notification: Notification
-  // Whether the user sees it for the first time
-  isNew: boolean
 }
 
 /** What the person did, between their name and the pod's title. */
@@ -30,14 +29,23 @@ function action({ type, postTitle }: Notification) {
   }
 }
 
-/** A notification. Tapping it opens its pod. */
-export function NotificationItem({ notification, isNew }: Props) {
-  const { actor, podId, podTitle, _creationTime } = notification
+/** A notification, highlighted until the user taps it. Tapping it opens its pod. */
+export function NotificationItem({ notification }: Props) {
+  const { _id, actor, podId, podTitle, seenAt, _creationTime } = notification
+  const isNew = seenAt === null
+  const markSeen = useMutation(api.notifications.markSeen)
   // Null when the account no longer exists
   const name = actor?.name ?? 'Deleted user'
   const time = timeAgo(_creationTime)
   const label = `${isNew ? 'New: ' : ''}${name} ${action(notification)} ${podTitle}, ${time}`
   const className = cn('flex-row items-start gap-3 rounded-lg p-3', isNew && 'bg-primary/10')
+
+  function onPress() {
+    if (!isNew) return
+    markSeen({ notificationId: _id }).catch(() => {
+      // It stays highlighted, and the next tap tries again
+    })
+  }
 
   const content = (
     <>
@@ -54,10 +62,23 @@ export function NotificationItem({ notification, isNew }: Props) {
     </>
   )
 
-  // A deleted pod leaves nothing to open
-  if (podId === null) return <View accessible accessibilityLabel={label} className={className}>{content}</View>
+  // A deleted pod leaves nothing to open, so tapping only removes the highlight
+  if (podId === null) {
+    if (!isNew) return <View accessible accessibilityLabel={label} className={className}>{content}</View>
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint="Marks it as seen"
+        className={cn(className, 'active:opacity-70')}
+        onPress={onPress}
+      >
+        {content}
+      </Pressable>
+    )
+  }
   return (
-    <Link asChild href={{ pathname: '/(tabs)/(notifications)/pods/[podId]', params: { podId } }}>
+    <Link asChild href={{ pathname: '/(tabs)/(notifications)/pods/[podId]', params: { podId } }} onPress={onPress}>
       <Pressable accessibilityLabel={label} className={cn(className, 'active:opacity-70')}>{content}</Pressable>
     </Link>
   )

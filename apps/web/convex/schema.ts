@@ -195,12 +195,11 @@ export default defineSchema({
     commentId: v.optional(v.id('comments')),
     // Only for `podDeleted`. The others show the pod's current title
     podTitle: v.optional(v.string()),
-    // Unset until the user sees it
+    // Unset until the user clicks or taps it
     seenAt: v.optional(v.number())
   })
     .index('by_user', ['userId'])
     .index('by_user_and_seen_at', ['userId', 'seenAt'])
-    .index('by_user_and_pod_and_seen_at', ['userId', 'podId', 'seenAt'])
     .index('by_pod', ['podId'])
     .index('by_post', ['postId'])
     .index('by_comment', ['commentId'])

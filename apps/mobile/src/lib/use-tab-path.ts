@@ -9,6 +9,7 @@ export function useTabPath() {
   switch (segments[1]) {
     case '(messages)': return '/(tabs)/(messages)'
     case '(notifications)': return '/(tabs)/(notifications)'
+    case '(swipe)': return '/(tabs)/(swipe)'
     default: return '/(tabs)/(home)'
   }
 }

@@ -241,6 +241,27 @@ export const listActivePods = query({
   }
 })
 
+/**
+ * The pods of listActivePods that the user can ask to join: without those they are
+ * in, or already asked to join. Pages can have fewer pods than asked, or none.
+ */
+export const listJoinablePods = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const userId = await requireUserId(ctx)
+    const pods = await ctx.db
+      .query('pods')
+      .withIndex('by_status_and_full', q => q.eq('status', 'active').eq('isFull', false))
+      .order('desc')
+      .paginate(paginationOpts)
+    const page = await Promise.all(pods.page.map(async (pod) => {
+      const [joined, request] = await Promise.all([isParticipant(ctx, pod, userId), findJoinRequest(ctx, pod._id, userId)])
+      return joined || request ? null : toListItem(pod)
+    }))
+    return { ...pods, page: page.filter(pod => pod !== null) }
+  }
+})
+
 /** What a pod's about page shows, or null when there is no such active pod. Public: visitors who aren't logged in see it too. */
 export const getPod = query({
   args: { podId: v.string() },

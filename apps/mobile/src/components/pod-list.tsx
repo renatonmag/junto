@@ -10,7 +10,7 @@ import { Text } from '@/components/ui/text'
 const PAGE_SIZE = 20
 
 type Props = {
-  query: typeof api.pods.listAllMyPods | typeof api.pods.listMyPods | typeof api.pods.listJoinedPods | typeof api.profiles.listProfilePods
+  query: typeof api.pods.listAllMyPods | typeof api.pods.listMyPods | typeof api.pods.listJoinedPods | typeof api.pods.listActivePods | typeof api.profiles.listProfilePods
   // What the query needs besides the page to load
   args?: { handle: string }
   emptyMessage: string

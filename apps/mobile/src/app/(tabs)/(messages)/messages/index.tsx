@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, View } from 'react-native'
 
 import { ConversationListItem } from '@/components/conversation-list-item'
 import { FormAlert } from '@/components/form-alert'
+import { MenuButton } from '@/components/menu-button'
 import { SafeAreaView } from '@/components/safe-area-view'
 import { Text } from '@/components/ui/text'
 
@@ -47,8 +48,9 @@ export default function MessagesScreen() {
   return (
     // The tab bar already keeps clear of the bottom
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1">
-      <View className="min-h-17 justify-center px-6 py-3">
-        <Text role="heading" className="text-2xl font-semibold">Messages</Text>
+      <View className="flex-row items-center gap-1 px-3 py-3">
+        <MenuButton />
+        <Text role="heading" className="flex-1 text-2xl font-semibold">Messages</Text>
       </View>
       {content()}
     </SafeAreaView>

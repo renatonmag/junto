@@ -3,10 +3,10 @@ import { useConvexAuth, usePaginatedQuery_experimental as usePaginatedQuery } fr
 import { ActivityIndicator, FlatList, View } from 'react-native'
 
 import { FormAlert } from '@/components/form-alert'
+import { MenuButton } from '@/components/menu-button'
 import { NotificationItem } from '@/components/notification-item'
 import { SafeAreaView } from '@/components/safe-area-view'
 import { Text } from '@/components/ui/text'
-import { useMarkNotificationsSeen } from '@/lib/use-mark-notifications-seen'
 
 const PAGE_SIZE = 20
 
@@ -20,12 +20,6 @@ export default function NotificationsScreen() {
     initialNumItems: PAGE_SIZE,
   })
 
-  // Opening the screen marks everything as seen. What was new stays highlighted until the user leaves
-  const firstSeenAt = useMarkNotificationsSeen()
-  function isNew(seenAt: number | null) {
-    return seenAt === null || (firstSeenAt !== undefined && seenAt >= firstSeenAt)
-  }
-
   function content() {
     if (error) {
       return (
@@ -37,10 +31,8 @@ export default function NotificationsScreen() {
     return (
       <FlatList
         data={notifications}
-        // The rows also change with the time that the first ones were marked with
-        extraData={firstSeenAt}
         keyExtractor={notification => notification._id}
-        renderItem={({ item }) => <NotificationItem notification={item} isNew={isNew(item.seenAt)} />}
+        renderItem={({ item }) => <NotificationItem notification={item} />}
         contentContainerClassName="gap-1 px-3 pb-6"
         onEndReached={() => {
           if (canLoadMore) loadMore(PAGE_SIZE)
@@ -56,8 +48,9 @@ export default function NotificationsScreen() {
   return (
     // The tab bar already keeps clear of the bottom
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1">
-      <View className="min-h-17 justify-center px-6 py-3">
-        <Text role="heading" className="text-2xl font-semibold">Notifications</Text>
+      <View className="flex-row items-center gap-1 px-3 py-3">
+        <MenuButton />
+        <Text role="heading" className="flex-1 text-2xl font-semibold">Notifications</Text>
       </View>
       {content()}
     </SafeAreaView>

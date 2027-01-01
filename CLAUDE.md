@@ -5,6 +5,16 @@ called **pods**. A pod can be about any subject.
 
 pnpm monorepo with the web app, an Astro landing page and a React Native app.
 
+## Always streaming: never leak secrets
+
+The user is always streaming, so assume everything in the chat window is public,
+including commands, tool output and diffs.
+
+- Never show secrets or other sensitive information in the chat: API keys, tokens, passwords, `.env` values, private URLs, or personal data such as emails and real users' records.
+- Don't run commands that print them, such as `cat .env`, `printenv` or `convex env list`. Check that a variable exists without showing its value.
+- Refer to secrets by name only. If a value has to be entered, ask the user to set it off stream, never to paste it in the chat.
+- If something does leak, say so right away without repeating the value, and recommend rotating it.
+
 ## Tech stack
 
 - **Workspace:** pnpm 10 workspaces (`apps/*`, `packages/*`)

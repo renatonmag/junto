@@ -14,6 +14,7 @@ import { ThemeProvider } from 'expo-router/react-navigation'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { Uniwind } from 'uniwind'
 
 import { navigationTheme } from '@/constants/theme'
@@ -48,20 +49,22 @@ export default function RootLayout() {
   if (!ready) return null
 
   return (
-    <ConvexBetterAuthProvider client={convex} authClient={authClient}>
-      <ThemeProvider value={navigationTheme}>
-        <StatusBar style="light" />
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Protected guard={session !== null}>
-            <Stack.Screen name="(tabs)" />
-          </Stack.Protected>
-          <Stack.Protected guard={session === null}>
-            <Stack.Screen name="login" />
-            <Stack.Screen name="signup" />
-          </Stack.Protected>
-        </Stack>
-        <PortalHost />
-      </ThemeProvider>
-    </ConvexBetterAuthProvider>
+    <GestureHandlerRootView>
+      <ConvexBetterAuthProvider client={convex} authClient={authClient}>
+        <ThemeProvider value={navigationTheme}>
+          <StatusBar style="light" />
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Protected guard={session !== null}>
+              <Stack.Screen name="(tabs)" />
+            </Stack.Protected>
+            <Stack.Protected guard={session === null}>
+              <Stack.Screen name="login" />
+              <Stack.Screen name="signup" />
+            </Stack.Protected>
+          </Stack>
+          <PortalHost />
+        </ThemeProvider>
+      </ConvexBetterAuthProvider>
+    </GestureHandlerRootView>
   )
 }

@@ -5,6 +5,7 @@ export const unstable_settings = {
   anchor: 'index',
   messages: { anchor: 'messages/index' },
   notifications: { anchor: 'notifications' },
+  swipe: { anchor: 'swipe' },
 }
 
 /**

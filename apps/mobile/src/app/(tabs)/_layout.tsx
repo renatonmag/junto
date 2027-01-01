@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router/js-tabs'
 import { BellIcon, HouseIcon, MessageCircleIcon } from 'lucide-react-native'
 
+import { SwipeIcon } from '@/components/swipe-icon'
 import { colors } from '@/constants/theme'
 import { useUnreadCount } from '@/lib/use-unread-count'
 import { useUnseenCount } from '@/lib/use-unseen-count'
@@ -29,6 +30,14 @@ export default function TabsLayout() {
           title: 'Home',
           tabBarAccessibilityLabel: 'Home',
           tabBarIcon: ({ color, size }) => <HouseIcon color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="(swipe)"
+        options={{
+          title: 'Swipe',
+          tabBarAccessibilityLabel: 'Swipe',
+          tabBarIcon: ({ color, size }) => <SwipeIcon color={color} size={size} />,
         }}
       />
       <Tabs.Screen

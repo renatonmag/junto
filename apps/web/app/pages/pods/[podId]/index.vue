@@ -24,8 +24,6 @@ function redirectIfNeeded() {
 }
 if (import.meta.client) watch(pod, redirectIfNeeded, { immediate: true })
 
-useMarkNotificationsSeen(podId)
-
 // A post to open, such as from a notification
 const linkedPostId = computed(() => route.query.post ? String(route.query.post) : undefined)
 
