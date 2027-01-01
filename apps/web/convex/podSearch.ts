@@ -3,17 +3,16 @@ import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalMutation, query } from './_generated/server'
 import { MAX_SEARCH_LENGTH } from './podRules'
-import { requireUserId, toListItem } from './pods'
+import { toListItem } from './pods'
 import { countMatches, podSearchFields, searchWords } from './searchText'
 
 const MAX_RESULTS = 50
 const BACKFILL_BATCH_SIZE = 50
 
-/** Active pods with room for more people that match the text, best match first. */
+/** Active pods with room for more people that match the text, best match first. Public, like listActivePods. */
 export const searchPods = query({
   args: { text: v.string() },
   handler: async (ctx, { text }) => {
-    await requireUserId(ctx)
     const words = searchWords(text.slice(0, MAX_SEARCH_LENGTH))
     if (!words.length) return []
 

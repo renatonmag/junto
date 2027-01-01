@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { api } from '#convex/api'
 import { Spinner } from '@/components/ui/spinner'
+import { MAX_PODS_PER_LOAD } from '~~/convex/podRules'
 
 const props = defineProps<{
   query: typeof api.pods.listAllMyPods | typeof api.pods.listMyPods | typeof api.pods.listJoinedPods | typeof api.pods.listActivePods | typeof api.profiles.listProfilePods
@@ -16,8 +17,6 @@ const props = defineProps<{
 }>()
 
 const PAGE_SIZE = 50
-// The most to load at once, when jumping to a page that is far away
-const MAX_LOAD_SIZE = 100
 
 const { data: pods, status, error, isDone, isLoadingMore, loadMore } = prefetchOnServer(useConvexPaginatedQuery(props.query, props.args ?? {}, { numItems: PAGE_SIZE, auth: props.isPublic ? 'optional' : 'required' }))
 
@@ -36,7 +35,7 @@ watchEffect(() => {
   } else if (!isLoadingMore.value) {
     // Loads one pod past the page, to know whether there is a next one and to open it at once
     const missing = (targetPage.value + 1) * PAGE_SIZE + 1 - pods.value.length
-    if (missing > 0) loadMore(Math.min(Math.max(missing, PAGE_SIZE), MAX_LOAD_SIZE))
+    if (missing > 0) loadMore(Math.min(Math.max(missing, PAGE_SIZE), MAX_PODS_PER_LOAD))
   }
   if (isDone.value || pods.value.length > targetPage.value * PAGE_SIZE) page.value = targetPage.value
 })
