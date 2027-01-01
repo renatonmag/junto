@@ -40,3 +40,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Firebase config and keys. The repo is public
+google-services.json
+*firebase-adminsdk*.json

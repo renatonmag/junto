@@ -178,7 +178,8 @@ export default defineSchema({
     text: v.string()
   })
     .index('by_pod', ['podId'])
-    .index('by_post', ['postId']),
+    .index('by_post', ['postId'])
+    .index('by_post_and_author', ['postId', 'authorId']),
 
   // What happened in a user's pods. Each person who is told has their own document
   notifications: defineTable({
@@ -204,6 +205,16 @@ export default defineSchema({
     .index('by_post', ['postId'])
     .index('by_comment', ['commentId'])
     .index('by_seen_at', ['seenAt']),
+
+  // The phones that get a user's push notifications. Deleted when they log out or uninstall the app
+  pushTokens: defineTable({
+    // Better Auth user ID (identity.subject)
+    userId: v.string(),
+    // Given by Expo to the app on one phone. Only one user has it
+    token: v.string()
+  })
+    .index('by_user', ['userId'])
+    .index('by_token', ['token']),
 
   // Images uploaded for a pod: its own image, and those in its description, posts and comments
   podImages: defineTable({

@@ -52,7 +52,7 @@ const tag = computed(() => link.value ? NuxtLink : isNew.value ? 'button' : 'p')
           posted “{{ notification.postTitle }}” in
         </template>
         <template v-else-if="notification.type === 'comment'">
-          commented on your post “{{ notification.postTitle }}” in
+          {{ notification.isOwnPost ? 'commented on your post' : 'also commented on' }} “{{ notification.postTitle }}” in
         </template>
         <template v-else-if="notification.type === 'join'">
           joined

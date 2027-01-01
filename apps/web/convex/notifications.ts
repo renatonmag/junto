@@ -52,6 +52,8 @@ async function toListItem(ctx: QueryCtx, notification: Doc<'notifications'>) {
     podTitle: pod?.title ?? notification.podTitle ?? '',
     postId: postId ?? null,
     postTitle: post?.title ?? null,
+    // Otherwise a comment is on a post that the user commented on too
+    isOwnPost: post?.authorId === notification.userId,
     // Null when the account is gone
     actor: await getPublicUser(ctx, actorId),
     seenAt: seenAt ?? null

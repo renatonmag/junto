@@ -33,6 +33,8 @@ import type * as pods from "../pods.js";
 import type * as posts from "../posts.js";
 import type * as profileRules from "../profileRules.js";
 import type * as profiles from "../profiles.js";
+import type * as push from "../push.js";
+import type * as pushRules from "../pushRules.js";
 import type * as searchText from "../searchText.js";
 import type * as userSettings from "../userSettings.js";
 
@@ -68,6 +70,8 @@ declare const fullApi: ApiFromModules<{
   posts: typeof posts;
   profileRules: typeof profileRules;
   profiles: typeof profiles;
+  push: typeof push;
+  pushRules: typeof pushRules;
   searchText: typeof searchText;
   userSettings: typeof userSettings;
 }>;

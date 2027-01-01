@@ -3,10 +3,12 @@ import { BellIcon, HouseIcon, MessageCircleIcon } from 'lucide-react-native'
 
 import { SwipeIcon } from '@/components/swipe-icon'
 import { colors } from '@/constants/theme'
+import { usePush } from '@/lib/use-push'
 import { useUnreadCount } from '@/lib/use-unread-count'
 import { useUnseenCount } from '@/lib/use-unseen-count'
 
 export default function TabsLayout() {
+  usePush()
   const unread = useUnreadCount()
   const unseen = useUnseenCount()
 

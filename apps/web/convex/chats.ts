@@ -10,6 +10,8 @@ import { MAX_MESSAGE_LENGTH } from './chatRules'
 import { areFriends } from './friends'
 import { requireUserId } from './pods'
 import { findProfileByHandle, getPublicUser } from './profiles'
+import { sendPush } from './push'
+import { PUSH_CHANNELS } from './pushRules'
 
 // The most unread messages the chat button counts. It shows a + when there are more
 const MAX_COUNTED_UNREAD = 99
@@ -184,6 +186,22 @@ async function startConversation(ctx: MutationCtx, userId: string, otherId: stri
   return conversationId
 }
 
+/** Tells the other person's phones about a message, without its text, which others could read on a locked phone. */
+async function pushMessage(ctx: MutationCtx, userId: string, theirs: Doc<'conversationMembers'>) {
+  const conversation = await ctx.db.get('conversations', theirs.conversationId)
+  // Until they accept the conversation, only the first message they haven't read
+  if (conversation?.status === 'waiting' && theirs.unreadCount > 0) return
+  const sender = await getPublicUser(ctx, userId)
+  await sendPush(ctx, theirs.userId, {
+    title: sender?.name ?? 'Juntô',
+    body: 'Sent you a message',
+    channelId: PUSH_CHANNELS.messages,
+    // One notification for each conversation, however many messages it has
+    tag: theirs.conversationId,
+    data: { conversationId: theirs.conversationId }
+  })
+}
+
 /** Writes to someone, which starts the conversation when there is none. Throws when they declined it. */
 export const sendMessage = mutation({
   args: { chat: chatTarget, text: v.string() },
@@ -212,7 +230,10 @@ export const sendMessage = mutation({
     const theirs = await findMemberWith(ctx, otherId, userId)
     // The user has read what they answer
     if (mine) await ctx.db.patch('conversationMembers', mine._id, { hidden: false, lastMessageAt, unreadCount: 0 })
-    if (theirs) await ctx.db.patch('conversationMembers', theirs._id, { lastMessageAt, unreadCount: theirs.unreadCount + 1 })
+    if (theirs) {
+      await ctx.db.patch('conversationMembers', theirs._id, { lastMessageAt, unreadCount: theirs.unreadCount + 1 })
+      await pushMessage(ctx, userId, theirs)
+    }
   }
 })
 

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { authClient } from '@/lib/auth-client'
 import { forgetGoogleAccount } from '@/lib/google'
+import { forgetPush } from '@/lib/push'
 
 export function LogOutButton() {
   const [pending, setPending] = useState(false)
@@ -13,6 +14,7 @@ export function LogOutButton() {
   // The layout then shows the login screen
   async function logOut() {
     setPending(true)
+    await forgetPush()
     await authClient.signOut()
     await forgetGoogleAccount()
     setPending(false)

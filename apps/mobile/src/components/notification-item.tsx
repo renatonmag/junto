@@ -16,10 +16,10 @@ type Props = {
 }
 
 /** What the person did, between their name and the pod's title. */
-function action({ type, postTitle }: Notification) {
+function action({ type, postTitle, isOwnPost }: Notification) {
   switch (type) {
     case 'post': return `posted “${postTitle}” in`
-    case 'comment': return `commented on your post “${postTitle}” in`
+    case 'comment': return `${isOwnPost ? 'commented on your post' : 'also commented on'} “${postTitle}” in`
     case 'join': return 'joined'
     case 'joinRequest': return 'asked to join'
     case 'accepted': return 'accepted your request to join'

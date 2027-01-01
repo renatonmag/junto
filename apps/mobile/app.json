@@ -13,6 +13,7 @@
     },
     "android": {
       "package": "com.juntosocial.app",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -32,7 +33,13 @@
         }
       ],
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
@@ -42,6 +49,12 @@
       "ios",
       "android"
     ],
-    "backgroundColor": "#090b0c"
+    "backgroundColor": "#090b0c",
+    "extra": {
+      "eas": {
+        "projectId": "e9d70288-b9dc-4ecb-966c-005811eca3cf"
+      }
+    },
+    "owner": "renatonmag"
   }
 }
