@@ -1,5 +1,5 @@
 import { api } from '@junto/web/convex/_generated/api'
-import { useConvexAuth, usePaginatedQuery_experimental as usePaginatedQuery } from 'convex/react'
+import { useConvexAuth } from 'convex/react'
 import { ActivityIndicator, FlatList, View } from 'react-native'
 
 import { FormAlert } from '@/components/form-alert'
@@ -7,13 +7,13 @@ import { MenuButton } from '@/components/menu-button'
 import { NotificationItem } from '@/components/notification-item'
 import { SafeAreaView } from '@/components/safe-area-view'
 import { Text } from '@/components/ui/text'
+import { usePaginatedQuery } from '@/lib/use-paginated-query'
 
 const PAGE_SIZE = 20
 
 /** What happened in the user's pods, newest first. */
 export default function NotificationsScreen() {
   const { isAuthenticated } = useConvexAuth()
-  // Unlike the stable version, this one returns errors instead of throwing them
   const { data: notifications, error, canLoadMore, isLoading, loadMore } = usePaginatedQuery({
     query: api.notifications.listNotifications,
     args: isAuthenticated ? {} : 'skip',

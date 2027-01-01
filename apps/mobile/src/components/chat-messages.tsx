@@ -1,10 +1,10 @@
 import { api } from '@junto/web/convex/_generated/api'
 import type { Id } from '@junto/web/convex/_generated/dataModel'
-import { usePaginatedQuery_experimental as usePaginatedQuery } from 'convex/react'
 import { ActivityIndicator, FlatList, View } from 'react-native'
 
 import { ChatMessage } from '@/components/chat-message'
 import { FormAlert } from '@/components/form-alert'
+import { usePaginatedQuery } from '@/lib/use-paginated-query'
 
 const PAGE_SIZE = 30
 // The time shows again after this long without messages

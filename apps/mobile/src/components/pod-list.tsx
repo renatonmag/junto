@@ -1,11 +1,12 @@
 import type { api } from '@junto/web/convex/_generated/api'
-import { useConvexAuth, usePaginatedQuery_experimental as usePaginatedQuery } from 'convex/react'
+import { useConvexAuth } from 'convex/react'
 import type { ReactElement } from 'react'
 import { ActivityIndicator, FlatList, View } from 'react-native'
 
 import { FormAlert } from '@/components/form-alert'
 import { PodListItem } from '@/components/pod-list-item'
 import { Text } from '@/components/ui/text'
+import { usePaginatedQuery } from '@/lib/use-paginated-query'
 
 const PAGE_SIZE = 20
 
@@ -21,7 +22,6 @@ type Props = {
 /** A list of pods that loads more of them while scrolling. */
 export function PodList({ query, args, emptyMessage, header }: Props) {
   const { isAuthenticated } = useConvexAuth()
-  // Unlike the stable version, this one returns errors instead of throwing them
   const { data: pods, error, canLoadMore, isLoading, loadMore } = usePaginatedQuery({
     query,
     args: isAuthenticated ? args ?? {} : 'skip',

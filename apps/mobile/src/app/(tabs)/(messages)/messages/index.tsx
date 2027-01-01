@@ -1,5 +1,5 @@
 import { api } from '@junto/web/convex/_generated/api'
-import { useConvexAuth, usePaginatedQuery_experimental as usePaginatedQuery } from 'convex/react'
+import { useConvexAuth } from 'convex/react'
 import { ActivityIndicator, FlatList, View } from 'react-native'
 
 import { ConversationListItem } from '@/components/conversation-list-item'
@@ -7,13 +7,13 @@ import { FormAlert } from '@/components/form-alert'
 import { MenuButton } from '@/components/menu-button'
 import { SafeAreaView } from '@/components/safe-area-view'
 import { Text } from '@/components/ui/text'
+import { usePaginatedQuery } from '@/lib/use-paginated-query'
 
 const PAGE_SIZE = 20
 
 /** The user's conversations, with the latest message first. */
 export default function MessagesScreen() {
   const { isAuthenticated } = useConvexAuth()
-  // Unlike the stable version, this one returns errors instead of throwing them
   const { data: conversations, error, canLoadMore, isLoading, loadMore } = usePaginatedQuery({
     query: api.chats.listConversations,
     args: isAuthenticated ? {} : 'skip',

@@ -1,11 +1,11 @@
 import { api } from '@junto/web/convex/_generated/api'
-import { usePaginatedQuery_experimental as usePaginatedQuery } from 'convex/react'
 import { ActivityIndicator, FlatList, View } from 'react-native'
 
 import { FormAlert } from '@/components/form-alert'
 import { PodPost } from '@/components/pod-post'
 import { PodWriteBar } from '@/components/pod-write-bar'
 import { Text } from '@/components/ui/text'
+import { usePaginatedQuery } from '@/lib/use-paginated-query'
 
 const PAGE_SIZE = 20
 

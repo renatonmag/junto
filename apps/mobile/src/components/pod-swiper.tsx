@@ -1,5 +1,5 @@
 import { api } from '@junto/web/convex/_generated/api'
-import { useConvexAuth, useMutation, usePaginatedQuery_experimental as usePaginatedQuery } from 'convex/react'
+import { useConvexAuth, useMutation } from 'convex/react'
 import { ConvexError } from 'convex/values'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, View } from 'react-native'
@@ -10,6 +10,7 @@ import { PodSummary, type PodSummaryData } from '@/components/pod-summary'
 import { SwipeCard } from '@/components/swipe-card'
 import { Button } from '@/components/ui/button'
 import { Text } from '@/components/ui/text'
+import { usePaginatedQuery } from '@/lib/use-paginated-query'
 import { useTabPath } from '@/lib/use-tab-path'
 
 const PAGE_SIZE = 20
@@ -24,7 +25,6 @@ export function PodSwiper() {
   const tabPath = useTabPath()
   const joinPod = useMutation(api.pods.joinPod)
   const { isAuthenticated } = useConvexAuth()
-  // Unlike the stable version, this one returns errors instead of throwing them
   const { data: pods, error, canLoadMore, isLoading, loadMore } = usePaginatedQuery({
     query: api.pods.listJoinablePods,
     args: isAuthenticated ? {} : 'skip',
