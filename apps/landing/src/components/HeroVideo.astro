@@ -1,0 +1,18 @@
+---
+import { Image } from 'astro:assets'
+import still from '../images/hero.png'
+import video from '../videos/hero.mp4'
+---
+
+<!--
+  The video behind the page. It is ReplyHey's work, used with their permission.
+  The still is its first frame: it shows while the video loads, and instead of it with reduced motion
+-->
+<div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 bg-background">
+  <Image src={still} alt="" loading="eager" fetchpriority="high" class="absolute inset-0 size-full object-cover" />
+  <video class="absolute inset-0 size-full object-cover motion-reduce:hidden" autoplay muted loop playsinline>
+    <!-- The media query keeps the file from being downloaded with reduced motion -->
+    <source src={video} type="video/mp4" media="(prefers-reduced-motion: no-preference)" />
+  </video>
+  <div class="absolute inset-0 bg-black/20"></div>
+</div>

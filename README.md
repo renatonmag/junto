@@ -109,7 +109,13 @@ It needs three repository secrets (Settings → Secrets and variables → Action
 - `CLOUDFLARE_API_TOKEN`: a token made from Cloudflare's "Edit Cloudflare Workers" template
 - `CLOUDFLARE_ACCOUNT_ID`: shown by `pnpm --filter @junto/web exec wrangler whoami`
 
-The landing page isn't part of it: `pnpm --filter @junto/landing release`.
+## Deploying the landing page
+
+Merging to `main` deploys it too: `.github/workflows/deploy-landing.yml` checks
+the types, then builds and uploads it with the `release` script. It uses the same
+two Cloudflare secrets as the web app.
+
+To deploy it by hand: `pnpm --filter @junto/landing release`.
 
 ## Analytics
 

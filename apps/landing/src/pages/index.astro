@@ -1,10 +1,9 @@
 ---
 import { PUBLIC_APP_URL } from 'astro:env/client'
-import Background from '../components/Background.astro'
+import HeroVideo from '../components/HeroVideo.astro'
 import Logo from '../components/Logo.astro'
 import PodDemo from '../components/PodDemo.astro'
 import Tour from '../components/Tour.astro'
-import VideoPreview from '../components/VideoPreview.astro'
 import Layout from '../layouts/Layout.astro'
 
 const description =
@@ -12,7 +11,7 @@ const description =
 ---
 
 <Layout title="Juntô" description={description}>
-  {import.meta.env.DEV ? <VideoPreview /> : <Background />}
+  <HeroVideo />
   <main>
     <!--
       The hero is exactly one screen: the pod list takes whatever height is left.
